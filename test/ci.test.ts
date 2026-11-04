@@ -78,7 +78,7 @@ describe('CI workflow', () => {
     });
 
     expect(run.indexOf('npm run fetch -- --version all')).toBeGreaterThan(
-      run.indexOf('npm ci'),
+      run.indexOf('npm ci --ignore-scripts'),
     );
     expect(run.indexOf('npm test')).toBeGreaterThan(
       run.indexOf('npm run fetch -- --version all'),
@@ -130,7 +130,7 @@ describe.each([
   it('installs from the lockfile', () => {
     const run = commands(workflow);
 
-    expect(run).toContain('npm ci');
+    expect(run).toContain('npm ci --ignore-scripts');
     expect(run.filter((command) => command.startsWith('npm install'))).toEqual(
       [],
     );
@@ -143,11 +143,11 @@ describe.each([
     );
   });
 
-  it('pins every action to a major version of an official action', () => {
+  it('pins every action to a major version or commit of an official action', () => {
     steps(workflow)
       .flatMap((step) => step.uses ?? [])
       .forEach((action: string) =>
-        expect(action).toMatch(/^actions\/[\w-]+@v\d+$/),
+        expect(action).toMatch(/^actions\/[\w-]+@(v\d+|[0-9a-f]{40})$/),
       );
   });
 
@@ -200,11 +200,11 @@ describe('Release workflow', () => {
     expect(at('npm publish')).toBeLessThan(at('gh release create'));
   });
 
-  it('uses official actions pinned to a major version, and a new enough Node for trusted publishing', () => {
+  it('uses official actions pinned to a major version or commit, and a new enough Node for trusted publishing', () => {
     job.steps
       .flatMap((step) => step.uses ?? [])
       .forEach((action: string) =>
-        expect(action).toMatch(/^actions\/[\w-]+@v\d+$/),
+        expect(action).toMatch(/^actions\/[\w-]+@(v\d+|[0-9a-f]{40})$/),
       );
     const setup = job.steps.find((step) =>
       step.uses?.startsWith('actions/setup-node'),

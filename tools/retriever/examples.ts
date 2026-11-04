@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { unzipSync } from 'fflate';
-import { assertSafePath } from './archive';
+import { assertSafePath, withinSizeLimit } from './archive';
 import { FhirVersion } from './constants';
 import { download, FetchLike, fetchWithTimeout } from './fetcher';
 
@@ -37,10 +37,13 @@ export const extractExamples = (
   zip: Uint8Array,
 ): Record<string, Uint8Array> => {
   const entries = unzipSync(zip, {
-    filter: (file) =>
-      file.name.endsWith('.json') &&
-      !file.name.startsWith('__MACOSX/') &&
-      file.name.split('/').length <= 2,
+    filter: withinSizeLimit(
+      undefined,
+      (name: string) =>
+        name.endsWith('.json') &&
+        !name.startsWith('__MACOSX/') &&
+        name.split('/').length <= 2,
+    ),
   });
   const folders = new Map<string, string[]>();
 

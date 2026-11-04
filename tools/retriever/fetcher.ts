@@ -17,6 +17,8 @@ import {
 } from './constants';
 
 const DOWNLOAD_TIMEOUT_MS = 120_000;
+/** Largest download accepted; HL7's archives are well under this. */
+const MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024;
 
 /** The part of `fetch` this module uses; lets tests supply a fake. */
 export type FetchLike = (url: string) => Promise<{
@@ -74,7 +76,15 @@ export const download = async (
     );
   }
 
-  return new Uint8Array(await response.arrayBuffer());
+  const bytes = new Uint8Array(await response.arrayBuffer());
+
+  if (bytes.length > MAX_DOWNLOAD_BYTES) {
+    throw new Error(
+      `Refusing ${url}: download exceeds ${MAX_DOWNLOAD_BYTES} bytes`,
+    );
+  }
+
+  return bytes;
 };
 
 const writeAll = (root: string, files: Record<string, Uint8Array>): void =>

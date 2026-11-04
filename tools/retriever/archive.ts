@@ -13,6 +13,32 @@ const dirname = (path: string): string =>
 
 const basename = (path: string): string => path.split('/').pop() as string;
 
+/** Ceiling on what one archive may expand to, so a hostile zip cannot exhaust memory. */
+export const MAX_UNZIPPED_BYTES = 1024 * 1024 * 1024;
+
+/**
+ * An `unzipSync` filter that keeps every entry but refuses an archive whose
+ * declared sizes add up to more than `limit` bytes.
+ */
+export const withinSizeLimit = (
+  limit: number = MAX_UNZIPPED_BYTES,
+  accept: (name: string) => boolean = () => true,
+): ((file: { name: string; originalSize: number }) => boolean) => {
+  let total = 0;
+
+  return (file) => {
+    if (!accept(file.name)) return false;
+
+    total += file.originalSize;
+
+    if (total > limit) {
+      throw new Error(`Refusing archive: it expands past ${limit} bytes`);
+    }
+
+    return true;
+  };
+};
+
 /** Archive entries come from the network, so refuse paths that could escape. */
 export const assertSafePath = (path: string): void => {
   if (
@@ -30,7 +56,7 @@ export const assertSafePath = (path: string): void => {
  * other files are taken from the same directory as the schema archive.
  */
 export const extractDefinitions = (zip: Uint8Array): ExtractedDefinitions => {
-  const outer = unzipSync(zip);
+  const outer = unzipSync(zip, { filter: withinSizeLimit() });
   const schemaEntry = Object.keys(outer).find(
     (path: string) => basename(path) === SCHEMA_ARCHIVE,
   );
@@ -50,9 +76,9 @@ export const extractDefinitions = (zip: Uint8Array): ExtractedDefinitions => {
   }
 
   const schemaFiles = Object.fromEntries(
-    Object.entries(unzipSync(outer[schemaEntry])).filter(
-      ([path]: [string, Uint8Array]) => !path.endsWith('/'),
-    ),
+    Object.entries(
+      unzipSync(outer[schemaEntry], { filter: withinSizeLimit() }),
+    ).filter(([path]: [string, Uint8Array]) => !path.endsWith('/')),
   );
 
   Object.keys(schemaFiles).forEach(assertSafePath);
