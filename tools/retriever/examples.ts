@@ -38,7 +38,6 @@ export const extractExamples = (
 ): Record<string, Uint8Array> => {
   const entries = unzipSync(zip, {
     filter: withinSizeLimit(
-      undefined,
       (name: string) =>
         name.endsWith('.json') &&
         !name.startsWith('__MACOSX/') &&

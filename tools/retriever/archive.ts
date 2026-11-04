@@ -14,15 +14,16 @@ const dirname = (path: string): string =>
 const basename = (path: string): string => path.split('/').pop() as string;
 
 /** Ceiling on what one archive may expand to, so a hostile zip cannot exhaust memory. */
-export const MAX_UNZIPPED_BYTES = 1024 * 1024 * 1024;
+const MAX_UNZIPPED_BYTES = 1024 * 1024 * 1024;
 
 /**
- * An `unzipSync` filter that keeps every entry but refuses an archive whose
- * declared sizes add up to more than `limit` bytes.
+ * An `unzipSync` filter that keeps the entries `accept` allows (all by
+ * default) but refuses an archive whose accepted entries declare more than
+ * `limit` bytes in total.
  */
 export const withinSizeLimit = (
-  limit: number = MAX_UNZIPPED_BYTES,
   accept: (name: string) => boolean = () => true,
+  limit: number = MAX_UNZIPPED_BYTES,
 ): ((file: { name: string; originalSize: number }) => boolean) => {
   let total = 0;
 
