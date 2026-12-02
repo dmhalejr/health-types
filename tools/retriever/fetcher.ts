@@ -25,6 +25,9 @@ export type FetchLike = (url: string) => Promise<{
   ok: boolean;
   status: number;
   statusText: string;
+  headers?: { get(name: string): string | null };
+  /** When present, read in chunks so an oversized body is abandoned early. */
+  body?: ReadableStream<Uint8Array> | null;
   arrayBuffer(): Promise<ArrayBuffer>;
 }>;
 
@@ -58,9 +61,63 @@ const isRetrieved = (directory: string): boolean => {
   );
 };
 
+type DownloadResponse = Awaited<ReturnType<FetchLike>>;
+
+const tooLarge = (url: string, limit: number): Error =>
+  new Error(`Refusing ${url}: download exceeds ${limit} bytes`);
+
+/** Reads the body, giving up as soon as it is known to pass `limit`. */
+const readCapped = async (
+  response: DownloadResponse,
+  url: string,
+  limit: number,
+): Promise<Uint8Array> => {
+  const declared = Number(response.headers?.get('content-length'));
+
+  if (declared > limit) throw tooLarge(url, limit);
+
+  if (!response.body) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+
+    if (bytes.length > limit) throw tooLarge(url, limit);
+
+    return bytes;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+
+    if (done) break;
+
+    total += value.length;
+
+    if (total > limit) {
+      await reader.cancel();
+      throw tooLarge(url, limit);
+    }
+
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+
+  chunks.forEach((chunk: Uint8Array) => {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  });
+
+  return bytes;
+};
+
 export const download = async (
   url: string,
   fetchImpl: FetchLike,
+  limit: number = MAX_DOWNLOAD_BYTES,
 ): Promise<Uint8Array> => {
   let response;
 
@@ -76,15 +133,7 @@ export const download = async (
     );
   }
 
-  const bytes = new Uint8Array(await response.arrayBuffer());
-
-  if (bytes.length > MAX_DOWNLOAD_BYTES) {
-    throw new Error(
-      `Refusing ${url}: download exceeds ${MAX_DOWNLOAD_BYTES} bytes`,
-    );
-  }
-
-  return bytes;
+  return readCapped(response, url, limit);
 };
 
 const writeAll = (root: string, files: Record<string, Uint8Array>): void =>

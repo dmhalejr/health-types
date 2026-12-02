@@ -1,10 +1,17 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'fs';
 import { join } from 'path';
-import { strToU8, zipSync } from 'fflate';
+import { strToU8, unzipSync, zipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { extractDefinitions } from '../tools/retriever/archive';
+import {
+  extractDefinitions,
+  withinSizeLimit,
+} from '../tools/retriever/archive';
 import { definitionsUrl, FHIR_VERSIONS } from '../tools/retriever/constants';
-import { FetchLike, retrieveFHIRSchemas } from '../tools/retriever/fetcher';
+import {
+  download,
+  FetchLike,
+  retrieveFHIRSchemas,
+} from '../tools/retriever/fetcher';
 import { makeTempDir, removeTempDir } from './helpers/tempDir';
 
 const text = (value: string): Uint8Array => strToU8(value);
@@ -251,5 +258,117 @@ describe('retrieveFHIRSchemas', () => {
 
     expect(messages[0]).toContain(definitionsUrl('R4'));
     expect(messages[messages.length - 1]).toContain('stored in');
+  });
+});
+
+describe('withinSizeLimit', () => {
+  const entry = (name: string, originalSize: number) => ({
+    name,
+    originalSize,
+  });
+
+  it('keeps entries while the declared sizes stay within the limit', () => {
+    const filter = withinSizeLimit(undefined, 10);
+
+    expect(filter(entry('a', 4))).toBe(true);
+    expect(filter(entry('b', 6))).toBe(true);
+  });
+
+  it('refuses an archive whose declared sizes pass the limit', () => {
+    const filter = withinSizeLimit(undefined, 10);
+
+    filter(entry('a', 6));
+
+    expect(() => filter(entry('b', 5))).toThrow(/expands past 10 bytes/);
+  });
+
+  it('does not count entries the accept filter drops', () => {
+    const filter = withinSizeLimit(
+      (name: string) => name.endsWith('.json'),
+      10,
+    );
+
+    expect(filter(entry('huge.bin', 1000))).toBe(false);
+    expect(filter(entry('a.json', 10))).toBe(true);
+  });
+
+  it('applies to a real archive via unzipSync', () => {
+    const zip = zipSync({ 'a.json': text('x'.repeat(50)) });
+
+    expect(() =>
+      unzipSync(zip, { filter: withinSizeLimit(undefined, 10) }),
+    ).toThrow(/expands past/);
+    expect(
+      Object.keys(unzipSync(zip, { filter: withinSizeLimit(undefined, 50) })),
+    ).toEqual(['a.json']);
+  });
+});
+
+describe('download size cap', () => {
+  const chunked =
+    (chunks: Uint8Array[], cancel = vi.fn(), close = true): FetchLike =>
+    () =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            chunks.forEach((chunk: Uint8Array) => controller.enqueue(chunk));
+            if (close) controller.close();
+          },
+          cancel,
+        }),
+        arrayBuffer: () => Promise.reject(new Error('should stream')),
+      });
+
+  it('returns a body within the limit, joining streamed chunks', async () => {
+    const bytes = await download(
+      'https://x/a.zip',
+      chunked([new Uint8Array([1, 2]), new Uint8Array([3])]),
+      3,
+    );
+
+    expect(Array.from(bytes)).toEqual([1, 2, 3]);
+  });
+
+  it('refuses a declared Content-Length over the limit without reading the body', async () => {
+    const arrayBuffer = vi.fn();
+    const fetchImpl: FetchLike = () =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        statusText: 'OK',
+        headers: { get: () => '11' },
+        arrayBuffer,
+      });
+
+    await expect(download('https://x/a.zip', fetchImpl, 10)).rejects.toThrow(
+      /exceeds 10 bytes/,
+    );
+    expect(arrayBuffer).not.toHaveBeenCalled();
+  });
+
+  it('abandons a stream once it passes the limit', async () => {
+    const cancel = vi.fn();
+    const fetchImpl = chunked(
+      [new Uint8Array(6), new Uint8Array(6)],
+      cancel,
+      false,
+    );
+
+    await expect(download('https://x/a.zip', fetchImpl, 10)).rejects.toThrow(
+      /exceeds 10 bytes/,
+    );
+    expect(cancel).toHaveBeenCalled();
+  });
+
+  it('checks the length of a body that cannot be streamed', async () => {
+    await expect(
+      download('https://x/a.zip', () => respond(new Uint8Array(11)), 10),
+    ).rejects.toThrow(/exceeds 10 bytes/);
+    await expect(
+      download('https://x/a.zip', () => respond(new Uint8Array(10)), 10),
+    ).resolves.toHaveLength(10);
   });
 });
