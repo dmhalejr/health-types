@@ -1,4 +1,4 @@
-import { unzipSync } from 'fflate';
+import { UnzipFileInfo, unzipSync } from 'fflate';
 import { KEPT_FILES, SCHEMA_ARCHIVE } from './constants';
 
 export interface ExtractedDefinitions {
@@ -18,19 +18,30 @@ const MAX_UNZIPPED_BYTES = 1024 * 1024 * 1024;
 
 /**
  * An `unzipSync` filter that keeps the entries `accept` allows (all by
- * default) but refuses an archive whose accepted entries declare more than
- * `limit` bytes in total.
+ * default) but refuses an archive whose accepted entries add up to more than
+ * `limit` bytes.
+ *
+ * Both sizes come from the zip's headers, which the sender controls. A deflated
+ * entry never expands past its declared size, but a stored one is copied at its
+ * compressed size whatever it declares, so the two must agree there, and each
+ * entry counts as the larger of them.
  */
 export const withinSizeLimit = (
   accept: (name: string) => boolean = () => true,
   limit: number = MAX_UNZIPPED_BYTES,
-): ((file: { name: string; originalSize: number }) => boolean) => {
+): ((file: UnzipFileInfo) => boolean) => {
   let total = 0;
 
   return (file) => {
     if (!accept(file.name)) return false;
 
-    total += file.originalSize;
+    if (file.compression === 0 && file.size !== file.originalSize) {
+      throw new Error(
+        `Refusing archive: stored entry "${file.name}" misstates its size`,
+      );
+    }
+
+    total += Math.max(file.size, file.originalSize);
 
     if (total > limit) {
       throw new Error(`Refusing archive: it expands past ${limit} bytes`);

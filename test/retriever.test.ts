@@ -265,6 +265,33 @@ describe('withinSizeLimit', () => {
   const entry = (name: string, originalSize: number) => ({
     name,
     originalSize,
+    size: originalSize,
+    compression: 8,
+  });
+
+  /** A one-file archive whose headers claim it expands to `declared` bytes. */
+  const forged = (level: 0 | 6, declared: number): Uint8Array => {
+    const zip = Buffer.from(
+      zipSync({ 'a.json': text('x'.repeat(500)) }, { level }),
+    );
+    const central = zip.indexOf(Buffer.from([0x50, 0x4b, 1, 2]));
+
+    zip.writeUInt32LE(declared, 22);
+    zip.writeUInt32LE(declared, central + 24);
+
+    return zip;
+  };
+
+  it('refuses a stored entry that declares a size other than its own', () => {
+    expect(() =>
+      unzipSync(forged(0, 10), { filter: withinSizeLimit(undefined, 100) }),
+    ).toThrow(/stored entry "a.json"/);
+  });
+
+  it('counts the compressed size when it is larger than the declared one', () => {
+    expect(() =>
+      unzipSync(forged(6, 1), { filter: withinSizeLimit(undefined, 5) }),
+    ).toThrow(/expands past 5 bytes/);
   });
 
   it('keeps entries while the declared sizes stay within the limit', () => {
