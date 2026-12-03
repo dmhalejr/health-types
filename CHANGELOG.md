@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/); until 1.0 every release bumps the patch number (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
 
+## Unreleased
+
+Forged zip headers can no longer bypass the size limit on unzipped archives. The release steps in CONTRIBUTING now describe publishing from the version tag. `AGENTS.md` now requires a changelog entry with every such change.
+
 ## 0.1.3 (2026-12-03)
 
 Hardening of the download and release tooling: size limits on downloads and unzipped archives, actions pinned to commit SHAs, installs without dependency scripts, and a development dependency updated for a security advisory. The generator is unchanged.
