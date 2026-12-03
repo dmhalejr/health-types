@@ -70,7 +70,9 @@ tasks/             the plan and task list the work was done from
 
 ## Versions and releases
 
-The project uses semantic versioning: `MAJOR.MINOR.PATCH`. Until 1.0 it stays at `0.1.x` and every release is a patch bump (`0.1.0`, `0.1.1`, ...); a change to the output rules or the import paths would be a minor bump, and `1.0.0` comes when the types are declared stable. A release is a git tag `vX.Y.Z` that matches `package.json`, with the tarball from `npm pack` (`health-types-X.Y.Z.tgz`) attached to a GitHub release. Pushing the tag starts the official-examples workflow. Publishing to npm is a separate, manual step.
+The project uses semantic versioning: `MAJOR.MINOR.PATCH`. Until 1.0 it stays at `0.1.x` and every release is a patch bump (`0.1.0`, `0.1.1`, ...); a change to the output rules or the import paths would be a minor bump, and `1.0.0` comes when the types are declared stable. A release is a git tag `vX.Y.Z` that matches `package.json`, with the tarball from `npm pack` (`health-types-X.Y.Z.tgz`) attached to a GitHub release. Pushing the tag starts two workflows. `release.yml` checks the tag against `package.json`, runs the full checks, publishes to npm with provenance and creates the GitHub release. The official-examples workflow runs alongside it and does not block publishing, so read its result before announcing a release.
+
+Publishing uses npm trusted publishing, so the repository holds no npm token: the package's settings on npmjs.com must trust this repository and `release.yml`. The job runs in the `release` environment, which gates publishing only if required reviewers are added to it in the repository settings.
 
 ## Style
 
