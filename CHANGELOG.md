@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/); until 1.0 every release bumps the patch number (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
 
+## 0.1.3 (2026-12-03)
+
+Hardening of the download and release tooling: size limits on downloads and unzipped archives, actions pinned to commit SHAs, installs without dependency scripts, and a development dependency updated for a security advisory. The generator is unchanged.
+
 ## 0.1.2 (2026-11-01)
 
 Publishing to npm and the GitHub release now happen from `.github/workflows/release.yml` when a version tag is pushed. The package contents are the same as 0.1.1.
