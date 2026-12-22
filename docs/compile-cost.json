@@ -1,0 +1,117 @@
+{
+  "measured": "2026-12-22",
+  "typescript": "5.9.3",
+  "machine": "Apple M4, Node v22.23.5",
+  "method": [
+    "Each scenario is compiled 5 times, each in a new process, taking the packages in turn within each round. The figures are the median, with the fastest and slowest run.",
+    "Milliseconds cover creating the program and type-checking every file, with the options of docs/comparison.json (strict, skipLibCheck, bundler resolution, no ambient @types).",
+    "\"baseline\" is the same files with no FHIR types: the cost of the compiler and its standard library, which every figure includes. Subtract it to see what a package adds.",
+    "Times and memory depend on the machine. Compare the packages with each other, not with another run; where the ranges of two packages overlap, their order is not established.",
+    "Both scenarios are object literals, which the compiler matches to one member of a union at once. Code that narrows or passes around a union of every resource, large Bundles, editor responsiveness and skipLibCheck: false are not measured.",
+    "With \"types\" left at its default, TypeScript 5.9.3 loads every release of @types/fhir into every project that has it installed, whether or not it is imported. That is not measured here."
+  ],
+  "release": "R4",
+  "scenarios": {
+    "one-resource": "One file that imports Patient and declares one.",
+    "us-core-examples": "224 files, one for each example resource of US Core 8.0.1 that has no contained resource and no primitive extension, which every package accepts."
+  },
+  "baseline": {
+    "one-resource": {
+      "milliseconds": 156,
+      "range": [
+        153,
+        161
+      ],
+      "megabytes": 64,
+      "files": 0,
+      "lines": 0
+    },
+    "us-core-examples": {
+      "milliseconds": 268,
+      "range": [
+        263,
+        284
+      ],
+      "megabytes": 106,
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "packages": [
+    {
+      "name": "health-types",
+      "scenarios": {
+        "one-resource": {
+          "milliseconds": 271,
+          "range": [
+            267,
+            279
+          ],
+          "megabytes": 95,
+          "files": 660,
+          "lines": 46361
+        },
+        "us-core-examples": {
+          "milliseconds": 413,
+          "range": [
+            411,
+            416
+          ],
+          "megabytes": 124,
+          "files": 660,
+          "lines": 46361
+        }
+      }
+    },
+    {
+      "name": "@types/fhir",
+      "scenarios": {
+        "one-resource": {
+          "milliseconds": 202,
+          "range": [
+            200,
+            203
+          ],
+          "megabytes": 85,
+          "files": 1,
+          "lines": 35029
+        },
+        "us-core-examples": {
+          "milliseconds": 355,
+          "range": [
+            352,
+            357
+          ],
+          "megabytes": 115,
+          "files": 1,
+          "lines": 35029
+        }
+      }
+    },
+    {
+      "name": "@medplum/fhirtypes",
+      "scenarios": {
+        "one-resource": {
+          "milliseconds": 251,
+          "range": [
+            250,
+            253
+          ],
+          "megabytes": 89,
+          "files": 220,
+          "lines": 79791
+        },
+        "us-core-examples": {
+          "milliseconds": 393,
+          "range": [
+            392,
+            398
+          ],
+          "megabytes": 119,
+          "files": 220,
+          "lines": 79791
+        }
+      }
+    }
+  ]
+}

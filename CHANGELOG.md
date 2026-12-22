@@ -4,6 +4,10 @@ Versions follow [semantic versioning](https://semver.org/); until 1.0 every rele
 
 ## Unreleased
 
+The comparison also measures R4 clinical data from outside HL7's examples (US Core 8.0.1, International Patient Summary 2.0.1 and Synthea records, each pinned by checksum), and `npm run compare:cost` measures what each package costs the compiler (`docs/compile-cost.json`).
+
+`docs/migrating-from-types-fhir.md` describes moving from `@types/fhir`, and `npm run compare:names` generates `docs/migrating-from-types-fhir.json`, the name of every `@types/fhir` type in this package.
+
 A Comparison workflow re-runs `npm run compare` on GitHub every week and on changes to the generator or the harness. It publishes the tables it measured, attaches the result, and fails when a count or rate differs from `docs/comparison.json` (`npm run compare -- --check`).
 
 ## 0.1.5 (2026-12-22)

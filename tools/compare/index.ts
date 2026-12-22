@@ -26,6 +26,7 @@ import {
   TYPESCRIPT_VERSION,
 } from './packages';
 import { loadSpec, SpecDefinition } from '../generator/spec-index';
+import { CORPORA, Corpus, CORPUS_RELEASE, loadCorpus } from './corpora';
 import {
   ChoiceRule,
   choicesOf,
@@ -39,6 +40,7 @@ import {
 import {
   Adoption,
   Comparison,
+  CorpusReport,
   differences,
   HOW_TO_READ,
   measurements,
@@ -129,7 +131,7 @@ export const readExamples = (directory: string): Example[] =>
     });
 
 /** A project with the compared packages, this repository's types and the compiler installed. */
-const installProject = (
+export const installProject = (
   dataDir: string,
   log: (message: string) => void,
 ): string => {
@@ -366,13 +368,7 @@ const workspaceCommit = (): string | undefined => {
   if (head.status !== 0) return undefined;
 
   return `${head.stdout.trim()}${
-    git([
-      'status',
-      '--porcelain',
-      '--',
-      'tools/generator',
-      'package.json',
-    ]).stdout.trim()
+    git(['status', '--porcelain', '--', 'tools/generator']).stdout.trim()
       ? ' with uncommitted changes'
       : ''
   }`;
@@ -462,6 +458,12 @@ export const compare = async (
     );
   }
 
+  const corpusResources: Example[][] = [];
+
+  for (const corpus of CORPORA) {
+    corpusResources.push(await loadCorpus(corpus, dataDir, log));
+  }
+
   const app = installProject(dataDir, log);
 
   try {
@@ -474,6 +476,65 @@ export const compare = async (
     const ownVersion: string = JSON.parse(
       readFileSync(join(root, 'package.json'), 'utf-8'),
     ).version;
+    /** Both measures for one set of resources of one release, per package. */
+    const measure = (
+      what: string,
+      release: Release,
+      resources: Example[],
+    ): {
+      accepted: ReleaseResult[];
+      strict?: StrictnessResult[];
+      sample?: number;
+    } => {
+      const outcomes = PACKAGES.map((pkg: ComparedPackage) => {
+        const specifier = pkg.modules[release];
+
+        log(`${what}: ${resources.length} resources, ${pkg.name}`);
+
+        return specifier
+          ? checkSources(ts, app, specifier, resources)
+          : undefined;
+      });
+      const accepted = outcomes.map((outcome) =>
+        outcome ? releaseResult(outcome) : unsupported(resources.length),
+      );
+
+      if (!(STRICTNESS_RELEASES as readonly string[]).includes(release)) {
+        return { accepted };
+      }
+
+      const { sample, mutants } = invalidResources(
+        release as StrictnessRelease,
+        dataDir,
+        resources.filter((_: Example, index: number) =>
+          outcomes.every((outcome) => !outcome || outcome[index] === null),
+        ),
+      );
+
+      return {
+        accepted,
+        sample,
+        strict: PACKAGES.map((pkg: ComparedPackage) => {
+          const specifier = pkg.modules[release];
+
+          log(`${what}: ${mutants.length} invalid resources, ${pkg.name}`);
+
+          return specifier
+            ? strictness(
+                checkSources(ts, app, specifier, mutants).map(
+                  (rejection, mutant: number) => ({
+                    mutation: mutants[mutant].mutation,
+                    rejected: rejection !== null,
+                  }),
+                ),
+              )
+            : unsupportedStrictness(
+                mutants.length,
+                new Set(mutants.map(({ mutation }) => mutation)).size,
+              );
+        }),
+      };
+    };
     const accepted = PACKAGES.map(() => ({} as Record<Release, ReleaseResult>));
     const strict = PACKAGES.map(
       () => ({} as Record<StrictnessRelease, StrictnessResult>),
@@ -481,53 +542,49 @@ export const compare = async (
     const strictnessSample = {} as Record<StrictnessRelease, number>;
 
     RELEASES.forEach((release: Release) => {
-      const outcomes = PACKAGES.map((pkg: ComparedPackage) => {
-        const specifier = pkg.modules[release];
-
-        log(`${release}: examples, ${pkg.name}`);
-
-        return specifier
-          ? checkSources(ts, app, specifier, examples[release])
-          : undefined;
-      });
-
-      outcomes.forEach((outcome, index: number) => {
-        accepted[index][release] = outcome
-          ? releaseResult(outcome)
-          : unsupported(examples[release].length);
-      });
-
-      if (!(STRICTNESS_RELEASES as readonly string[]).includes(release)) return;
-
-      const strictRelease = release as StrictnessRelease;
-      const { sample, mutants } = invalidResources(
-        strictRelease,
-        dataDir,
-        examples[release].filter((_: Example, index: number) =>
-          outcomes.every((outcome) => !outcome || outcome[index] === null),
-        ),
+      const measured = measure(
+        `${release} examples`,
+        release,
+        examples[release],
       );
 
-      strictnessSample[strictRelease] = sample;
-      PACKAGES.forEach((pkg: ComparedPackage, index: number) => {
-        const specifier = pkg.modules[release];
-
-        log(`${release}: ${mutants.length} invalid resources, ${pkg.name}`);
-        strict[index][strictRelease] = specifier
-          ? strictness(
-              checkSources(ts, app, specifier, mutants).map(
-                (rejection, mutant: number) => ({
-                  mutation: mutants[mutant].mutation,
-                  rejected: rejection !== null,
-                }),
-              ),
-            )
-          : unsupportedStrictness(
-              mutants.length,
-              new Set(mutants.map(({ mutation }) => mutation)).size,
-            );
+      PACKAGES.forEach((_: ComparedPackage, index: number) => {
+        accepted[index][release] = measured.accepted[index];
+        if (measured.strict) {
+          strict[index][release as StrictnessRelease] = measured.strict[index];
+        }
       });
+      if (measured.sample !== undefined) {
+        strictnessSample[release as StrictnessRelease] = measured.sample;
+      }
     });
+
+    const corpora: CorpusReport[] = CORPORA.map(
+      (corpus: Corpus, index: number) => {
+        const measured = measure(
+          corpus.title,
+          CORPUS_RELEASE,
+          corpusResources[index],
+        );
+
+        return {
+          name: corpus.name,
+          title: corpus.title,
+          selection: corpus.selection,
+          url: corpus.url,
+          sha256: corpus.sha256,
+          release: CORPUS_RELEASE,
+          resources: corpusResources[index].length,
+          mix: mixOf(corpusResources[index]),
+          strictnessSample: measured.sample ?? 0,
+          packages: PACKAGES.map((pkg: ComparedPackage, at: number) => ({
+            name: pkg.name,
+            accepted: measured.accepted[at],
+            strictness: (measured.strict as StrictnessResult[])[at],
+          })),
+        };
+      },
+    );
 
     const adoption: Adoption[] = [];
 
@@ -548,6 +605,7 @@ export const compare = async (
         RELEASES.map((release: Release) => [release, mixOf(examples[release])]),
       ) as Record<Release, Record<string, number>>,
       strictnessSample,
+      corpora,
       packages: PACKAGES.map((pkg: ComparedPackage, index: number) =>
         packageReport(
           pkg,
