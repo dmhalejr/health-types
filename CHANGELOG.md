@@ -8,6 +8,8 @@ Versions follow [semantic versioning](https://semver.org/); until 1.0 every rele
 
 The README links each difference from `@types/fhir` to the report filed with DefinitelyTyped.
 
+The README also describes how these types differ from `@medplum/fhirtypes` 5.3.1.
+
 ## 0.1.4 (2026-12-22)
 
 Changes to the types:
