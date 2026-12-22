@@ -1,5 +1,6 @@
 import { spawnSync } from 'child_process';
 import {
+  appendFileSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -37,11 +38,10 @@ import {
 } from './mutations';
 import {
   Adoption,
-  adoptionTable,
   Comparison,
-  kindTable,
+  differences,
   HOW_TO_READ,
-  markdownTable,
+  measurements,
   METHOD,
   MUTATIONS,
   packageReport,
@@ -51,7 +51,7 @@ import {
   StrictnessRelease,
   StrictnessResult,
   strictness,
-  strictnessTable,
+  summary,
   supported,
   unsupported,
   unsupportedStrictness,
@@ -564,22 +564,49 @@ export const compare = async (
   }
 };
 
+/** The value that follows `--name` on the command line. */
+const option = (name: string): string | undefined => {
+  const index = process.argv.indexOf(`--${name}`);
+
+  return index === -1 ? undefined : process.argv[index + 1];
+};
+
 if (require.main === module) {
-  const out = join(root, 'docs', 'comparison.json');
+  const recorded = join(root, 'docs', 'comparison.json');
+  // `--check` leaves the recorded file alone and fails when a fresh run disagrees with it.
+  const check = process.argv.includes('--check');
+  const out = option('out') ?? (check ? undefined : recorded);
+  const summaryFile = option('summary');
 
   compare(join(root, 'data'), (message: string) => console.log(message))
     .then((comparison: Comparison) => {
-      writeFileSync(out, `${JSON.stringify(comparison, null, 2)}\n`);
-      console.log(
-        `\nExamples accepted\n${markdownTable(
-          comparison,
-        )}\n\nInvalid resources rejected\n${strictnessTable(
-          comparison,
-        )}\n\nR4 by kind of change\n${kindTable(
-          comparison,
-          'R4',
-        )}\n\nAdoption\n${adoptionTable(comparison)}\n\nWritten to ${out}`,
-      );
+      const changed = check
+        ? differences(
+            JSON.parse(
+              JSON.stringify(
+                measurements(JSON.parse(readFileSync(recorded, 'utf-8'))),
+              ),
+            ),
+            JSON.parse(JSON.stringify(measurements(comparison))),
+          )
+        : [];
+      const verdict = !check
+        ? ''
+        : changed.length === 0
+        ? '\n\n**Matches docs/comparison.json.** Every count and rate was reproduced.'
+        : `\n\n**Differs from docs/comparison.json** in ${
+            changed.length
+          } place(s):\n\n${changed
+            .slice(0, 50)
+            .map((line: string) => `- \`${line}\``)
+            .join('\n')}`;
+      const text = `${summary(comparison)}${verdict}`;
+
+      if (out) writeFileSync(out, `${JSON.stringify(comparison, null, 2)}\n`);
+      if (summaryFile) appendFileSync(summaryFile, `${text}\n`);
+      console.log(`\n${text}${out ? `\n\nWritten to ${out}` : ''}`);
+
+      if (changed.length > 0) process.exit(1);
     })
     .catch((error: Error) => {
       console.error(error.message);

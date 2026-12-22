@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/); until 1.0 every release bumps the patch number (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
 
+## Unreleased
+
+A Comparison workflow re-runs `npm run compare` on GitHub every week and on changes to the generator or the harness. It publishes the tables it measured, attaches the result, and fails when a count or rate differs from `docs/comparison.json` (`npm run compare -- --check`).
+
 ## 0.1.5 (2026-12-22)
 
 `npm run compare` type-checks HL7's official examples of DSTU2, STU3, R4, R4B and R5 against these types, `@types/fhir` and `@medplum/fhirtypes`, then checks how many deliberately invalid resources each rejects, and writes both to `docs/comparison.json` with each package's npm downloads; the README shows the tables. A release a package has no types for is marked as not covered and not measured.
