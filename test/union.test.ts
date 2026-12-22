@@ -57,7 +57,38 @@ describe('oneOf unions', () => {
     expect(output).toContain(
       "import type { ResourceList } from './ResourceList';",
     );
-    expect(output).toContain('resource?: ResourceList;');
+    expect(output).toContain(
+      'export interface Bundle_Entry<T extends ResourceList = ResourceList> {',
+    );
+    expect(output).toContain('resource?: T;');
+  });
+
+  it('passes the resource parameter from Bundle to its entries', () => {
+    const definitions: Definitions = {
+      ...fixture.definitions,
+      Bundle: {
+        properties: {
+          resourceType: { const: 'Bundle' },
+          entry: {
+            type: 'array',
+            items: { $ref: '#/definitions/Bundle_Entry' },
+          },
+        },
+      },
+    };
+    const output = emit('Bundle', definitions);
+
+    expect(output).toContain(
+      "import type { ResourceList } from './ResourceList';",
+    );
+    expect(output).toContain(
+      'export interface Bundle<T extends ResourceList = ResourceList> {',
+    );
+    expect(output).toContain('entry?: Bundle_Entry<T>[];');
+  });
+
+  it('leaves every other definition without a parameter', () => {
+    expect(emit('Observation')).toContain('export interface Observation {');
   });
 });
 

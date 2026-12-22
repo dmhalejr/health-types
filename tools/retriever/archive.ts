@@ -1,5 +1,5 @@
 import { UnzipFileInfo, unzipSync } from 'fflate';
-import { KEPT_FILES, SCHEMA_ARCHIVE } from './constants';
+import { KEPT_FILES, OPTIONAL_FILES, SCHEMA_ARCHIVE } from './constants';
 
 export interface ExtractedDefinitions {
   /** Kept definition files, by file name. */
@@ -101,7 +101,10 @@ export const extractDefinitions = (zip: Uint8Array): ExtractedDefinitions => {
 
   return {
     files: Object.fromEntries(
-      KEPT_FILES.map((name: string) => [name, outer[entryFor(name)]]),
+      [
+        ...KEPT_FILES,
+        ...OPTIONAL_FILES.filter((name: string) => outer[entryFor(name)]),
+      ].map((name: string) => [name, outer[entryFor(name)]]),
     ),
     schemaFiles,
   };

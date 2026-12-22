@@ -12,8 +12,8 @@ const available = (version: FhirVersion): boolean =>
 
 /** String properties that gain a union: derived bindings minus the schema's own enums (T10b). */
 const NEWLY_UNIONS: Record<FhirVersion, number> = {
-  STU3: 71,
-  R4: 93,
+  STU3: 72,
+  R4: 94,
   R4B: 328,
   R5: 360,
 };

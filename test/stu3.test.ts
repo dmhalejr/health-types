@@ -211,3 +211,64 @@ describe('STU3 fixture as a whole', () => {
     expect(typecheckDir(dir)).toEqual([]);
   });
 });
+
+describe('a resource union with abstract and undiscriminated members (STU3)', () => {
+  const resource = (
+    name: string,
+    discriminated: boolean,
+  ): Definitions[string] => ({
+    allOf: [
+      { $ref: '#/definitions/Resource' },
+      {
+        description: name,
+        properties: {
+          ...(discriminated
+            ? { resourceType: { type: 'string', enum: [name] } }
+            : {}),
+          value: { type: 'string' },
+        },
+        ...(discriminated ? { required: ['resourceType'] } : {}),
+      },
+    ],
+  });
+
+  const defs: Definitions = {
+    Resource: {
+      allOf: [{ description: 'base', properties: { id: { type: 'string' } } }],
+    },
+    Bundle: resource('Bundle', true),
+    Parameters: resource('Parameters', false),
+    ResourceList: {
+      oneOf: [
+        { $ref: '#/definitions/Bundle' },
+        { $ref: '#/definitions/Parameters' },
+        { $ref: '#/definitions/Parameters' },
+        { $ref: '#/definitions/Resource' },
+      ],
+    },
+  };
+
+  it('lists each concrete resource once and leaves abstract bases out', () => {
+    expect(buildDefinitionModel('ResourceList', defs).unionOf).toEqual([
+      'Bundle',
+      'Parameters',
+    ]);
+  });
+
+  it('gives a member the schema left without resourceType its discriminator', () => {
+    expect(buildDefinitionModel('Parameters', defs).properties[0]).toEqual({
+      name: 'resourceType',
+      description: 'This is a Parameters resource',
+      required: true,
+      type: { kind: 'literal', values: ['Parameters'] },
+    });
+  });
+
+  it('adds no resourceType to the abstract base', () => {
+    expect(
+      buildDefinitionModel('Resource', defs).properties.map(
+        (property) => property.name,
+      ),
+    ).toEqual(['id']);
+  });
+});

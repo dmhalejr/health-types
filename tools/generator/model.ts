@@ -190,23 +190,96 @@ const buildProperties = (
   );
 };
 
-/** Only unions of other generated types are supported (HL7's `ResourceList`). */
+const refName = (ref: string): string => ref.split('/').pop() as string;
+
+interface UnionRoles {
+  /** Definitions another definition inherits from (`allOf` with a `$ref`). */
+  bases: ReadonlySet<string>;
+  /** Definitions a `oneOf` union such as `ResourceList` lists. */
+  members: ReadonlySet<string>;
+}
+
+const rolesCache = new WeakMap<Definitions, UnionRoles>();
+
+const unionRoles = (definitions: Definitions): UnionRoles => {
+  let roles = rolesCache.get(definitions);
+
+  if (!roles) {
+    const refsOf = (nodes: SchemaNode[] | undefined): string[] =>
+      (nodes ?? [])
+        .filter((node: SchemaNode) => node.$ref)
+        .map((node: SchemaNode) => refName(node.$ref as string));
+    const all = Object.values(definitions);
+
+    roles = {
+      bases: new Set(all.flatMap((node: SchemaNode) => refsOf(node.allOf))),
+      members: new Set(all.flatMap((node: SchemaNode) => refsOf(node.oneOf))),
+    };
+    rolesCache.set(definitions, roles);
+  }
+
+  return roles;
+};
+
+/**
+ * STU3's schema lists the abstract `Resource` and `DomainResource` in
+ * `ResourceList`: no instance has those types, and a member without a
+ * `resourceType` stops TypeScript from narrowing the union.
+ */
+const isAbstractBase = (name: string, definitions: Definitions): boolean =>
+  unionRoles(definitions).bases.has(name);
+
+/**
+ * STU3's schema forgets `resourceType` on `Parameters`. A concrete member of
+ * the resource union gets the discriminator every other resource has.
+ */
+const withDiscriminator = (
+  name: string,
+  flat: { properties: Record<string, SchemaNode>; required: string[] },
+  definitions: Definitions,
+): { properties: Record<string, SchemaNode>; required: string[] } =>
+  flat.properties.resourceType ||
+  !unionRoles(definitions).members.has(name) ||
+  isAbstractBase(name, definitions)
+    ? flat
+    : {
+        properties: {
+          resourceType: {
+            description: `This is a ${name} resource`,
+            type: 'string',
+            enum: [name],
+          },
+          ...flat.properties,
+        },
+        required: ['resourceType', ...flat.required],
+      };
+
+/**
+ * Only unions of other generated types are supported (HL7's `ResourceList`).
+ * Each member is listed once, and abstract bases are left out.
+ */
 const buildUnionMembers = (
   members: SchemaNode[],
   name: string,
   definitions: Definitions,
-): string[] =>
-  members
-    .map((member: SchemaNode, index: number) => {
-      const type = buildType(member, `${name}.oneOf[${index}]`, definitions);
+): string[] => [
+  ...new Set(
+    members
+      .map((member: SchemaNode, index: number) => {
+        const type = buildType(member, `${name}.oneOf[${index}]`, definitions);
 
-      if (type.kind !== 'ref') {
-        throw new Error(`Unsupported oneOf member at ${name}.oneOf[${index}]`);
-      }
+        if (type.kind !== 'ref') {
+          throw new Error(
+            `Unsupported oneOf member at ${name}.oneOf[${index}]`,
+          );
+        }
 
-      return type.name;
-    })
-    .sort();
+        return type.name;
+      })
+      .filter((member: string) => !isAbstractBase(member, definitions))
+      .sort(),
+  ),
+];
 
 /** Allowed codes per `Definition.property` (see bindings.ts). */
 export type CodeBindings = ReadonlyMap<string, string[]>;
@@ -269,6 +342,71 @@ const alignedProperties = (
     ? alignProperties(definition, properties, alignment).properties
     : properties;
 
+const RESOURCE_PARAMETER = 'T';
+
+/** The resource union a `Bundle_Entry.resource` refers to, if the release has both. */
+const entryResourceUnion = (definitions: Definitions): string | undefined => {
+  const entry = definitions.Bundle_Entry;
+  const node = entry && flattenDefinition('Bundle_Entry', definitions);
+  const ref = node?.properties.resource?.$ref;
+  const union = ref && refName(ref);
+
+  return union && definitions[union]?.oneOf ? union : undefined;
+};
+
+/**
+ * `Bundle<T>` and `Bundle_Entry<T>`: a search for patients returns a
+ * `Bundle<Patient>`, whose entries need no narrowing. `T` defaults to the
+ * whole resource union, so the plain names keep their meaning.
+ */
+const withResourceParameter = (
+  model: DefinitionModel,
+  definitions: Definitions,
+): DefinitionModel => {
+  const union = entryResourceUnion(definitions);
+
+  if (!union || (model.name !== 'Bundle' && model.name !== 'Bundle_Entry')) {
+    return model;
+  }
+
+  return {
+    ...model,
+    typeParameter: { name: RESOURCE_PARAMETER, bound: union },
+    properties: model.properties.map((property: PropertyModel) => {
+      const { type } = property;
+
+      if (
+        model.name === 'Bundle_Entry' &&
+        property.name === 'resource' &&
+        type.kind === 'ref'
+      ) {
+        return {
+          ...property,
+          type: { ...type, asParameter: RESOURCE_PARAMETER },
+        };
+      }
+
+      if (
+        model.name === 'Bundle' &&
+        property.name === 'entry' &&
+        type.kind === 'array' &&
+        type.item.kind === 'ref' &&
+        type.item.name === 'Bundle_Entry'
+      ) {
+        return {
+          ...property,
+          type: {
+            ...type,
+            item: { ...type.item, typeArgument: RESOURCE_PARAMETER },
+          },
+        };
+      }
+
+      return property;
+    }),
+  };
+};
+
 /** Converts one named schema definition into the model the emitter reads. */
 export interface ModelOptions {
   /** Turns string properties with a required value set into unions of its codes. */
@@ -307,33 +445,40 @@ export const buildDefinitionModel = (
     throw new Error(`Definition "${name}" has no properties, type or oneOf`);
   }
 
-  const flat = flattenDefinition(name, definitions);
+  const inherited = flattenDefinition(name, definitions);
+  const flat = {
+    ...inherited,
+    ...withDiscriminator(name, inherited, definitions),
+  };
 
-  return {
-    name,
-    description: flat.description,
-    properties: resourceTypeFirst(
-      alignedProperties(
-        withMissingPrimitiveExtensions(
-          buildProperties(
-            { properties: flat.properties, required: flat.required },
+  return withResourceParameter(
+    {
+      name,
+      description: flat.description,
+      properties: resourceTypeFirst(
+        alignedProperties(
+          withMissingPrimitiveExtensions(
+            buildProperties(
+              { properties: flat.properties, required: flat.required },
+              name,
+              definitions,
+            ),
             name,
             definitions,
           ),
           name,
-          definitions,
-        ),
-        name,
-        alignment,
-      ).map((property: PropertyModel) => {
-        const key = `${name}.${property.name}`;
-        const codes = bindings?.get(key);
-        const bound = codes ? applyBinding(property, codes) : property;
+          alignment,
+        ).map((property: PropertyModel) => {
+          const key = `${name}.${property.name}`;
+          const codes = bindings?.get(key);
+          const bound = codes ? applyBinding(property, codes) : property;
 
-        return required?.has(key) ? { ...bound, required: true } : bound;
-      }),
-    ),
-  };
+          return required?.has(key) ? { ...bound, required: true } : bound;
+        }),
+      ),
+    },
+    definitions,
+  );
 };
 
 /** Names of the definitions that become their own generated file. */

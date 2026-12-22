@@ -98,5 +98,17 @@ describe.skipIf(!existsSync(schemaPath(dataDir, 'STU3')))(
       expect(list).toContain('  | Patient');
       expect(list.match(/^ {2}\| /gm)?.length ?? 0).toBeGreaterThan(100);
     });
+
+    it('lists only concrete resources, once each, and every one has its resourceType', () => {
+      const members = read('ResourceList').match(/^ {2}\| (\w+)/gm) ?? [];
+      const names = members.map((line: string) => line.replace(/^ {2}\| /, ''));
+
+      expect(new Set(names).size).toBe(names.length);
+      expect(names).not.toContain('Resource');
+      expect(names).not.toContain('DomainResource');
+      names.forEach((name: string) =>
+        expect(read(name)).toContain(`resourceType: '${name}';`),
+      );
+    });
   },
 );
