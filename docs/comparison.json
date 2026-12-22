@@ -1,0 +1,645 @@
+{
+  "measured": "2026-12-22",
+  "typescript": "5.9.3",
+  "reproduce": "npm run fetch -- --version all && npm run compare",
+  "method": [
+    "Examples accepted: every JSON file in HL7's official examples download for a release that parses and has a resourceType is one example.",
+    "Each example is written as an object literal typed as its resource type, imported from the package, and compiled with strict TypeScript.",
+    "An example passes when the compiler reports no error for it. A resource type the package does not export is an error.",
+    "Invalid resources rejected: from the examples every package with types for the release accepts, the first two of each resource type are taken. Each is changed in up to seven ways that break a rule of the specification (see \"mutations\"), and each changed copy is compiled the same way. A copy is rejected when the compiler reports an error.",
+    "A release the package has no types for is not compiled: it accepts 0 of the examples and rejects 0 of the invalid resources, and is marked \"supported\": false."
+  ],
+  "howToRead": [
+    "Do not average or add the rates across releases: \"supported\": false says the package does not cover the release, not that its types are poor.",
+    "Examples accepted alone rewards loose types: a type that accepts anything scores 100%. Read it together with invalid resources rejected.",
+    "A rejected example is not always a defect of the types. \"missing-required\" examples omit a field the specification requires, and the same examples are rejected by every package.",
+    "\"excess-property\" does not mean the package lacks the property. See \"rejectionReasons\".",
+    "Both measures use object literals. TypeScript does not apply the excess-property check to data that is parsed at run time and cast, so differences of that kind show there as missing narrowing, not as errors.",
+    "The official examples are mostly conformance resources (ValueSet, StructureDefinition, CodeSystem), not clinical records; see \"exampleMix\".",
+    "The numbers hold for the listed versions only. The \"workspace\" package is this repository as built at the time of the run, which can be ahead of the published version of the same number."
+  ],
+  "rejectionReasons": {
+    "missing-required": "The example omits a property the type requires. For the official examples this is nearly always the example omitting a field the specification requires, not a fault of the types.",
+    "excess-property": "The literal has a property that the type at that position does not declare. Usually the position is typed more loosely than the data: a contained resource or Bundle entry typed as a base Resource has none of the properties of its real resource type, so every one of them is \"excess\". The package normally does declare the property on the real type.",
+    "primitive-extension": "The example uses a primitive extension (a \"_name\" property beside \"name\") that the type does not declare.",
+    "null-placeholder": "The example has null inside an array, as FHIR JSON allows where only the value or only the extension is present, and the array type does not allow null.",
+    "not-assignable": "A value is not in the type of its property, for example a code that the union of allowed codes does not list.",
+    "too-complex": "TypeScript gave up on a very large literal (error TS2590). A compiler limit, not a judgement on the data.",
+    "type-not-exported": "The package has no type of that name for the release.",
+    "other": "Any other compiler error."
+  },
+  "mutations": {
+    "unknown-property": "A property the resource does not have is added at the top level.",
+    "wrong-primitive-type": "The resource id is given as a number.",
+    "missing-required": "A top-level element the specification requires (minimum cardinality 1) is removed.",
+    "invalid-code": "A top-level element of type code with a required binding is set to a value that is not a code.",
+    "array-as-object": "A repeating top-level element is given as a single object instead of an array.",
+    "unknown-contained-resource": "A contained resource is added whose resourceType is not a FHIR resource.",
+    "unknown-property-in-contained": "A contained Patient is added that has a property Patient does not have."
+  },
+  "examples": {
+    "DSTU2": 2677,
+    "STU3": 1664,
+    "R4": 2911,
+    "R4B": 3022,
+    "R5": 2824
+  },
+  "exampleMix": {
+    "DSTU2": {
+      "StructureDefinition": 831,
+      "ValueSet": 732,
+      "Questionnaire": 224,
+      "SearchParameter": 62,
+      "Observation": 50,
+      "Medication": 46,
+      "ConceptMap": 44,
+      "Bundle": 39,
+      "other": 649
+    },
+    "STU3": {
+      "StructureDefinition": 526,
+      "ValueSet": 518,
+      "CodeSystem": 386,
+      "Questionnaire": 144,
+      "OperationDefinition": 36,
+      "SearchParameter": 27,
+      "ConceptMap": 19,
+      "CompartmentDefinition": 5,
+      "other": 3
+    },
+    "R4": {
+      "ValueSet": 672,
+      "StructureDefinition": 653,
+      "CodeSystem": 495,
+      "Questionnaire": 194,
+      "ConceptMap": 80,
+      "Observation": 64,
+      "OperationDefinition": 47,
+      "Bundle": 44,
+      "other": 662
+    },
+    "R4B": {
+      "ValueSet": 721,
+      "StructureDefinition": 651,
+      "CodeSystem": 541,
+      "Questionnaire": 186,
+      "ConceptMap": 79,
+      "Observation": 64,
+      "Bundle": 53,
+      "OperationDefinition": 47,
+      "other": 680
+    },
+    "R5": {
+      "ValueSet": 788,
+      "CodeSystem": 448,
+      "StructureDefinition": 307,
+      "Questionnaire": 227,
+      "ConceptMap": 94,
+      "OperationDefinition": 61,
+      "Observation": 53,
+      "Bundle": 50,
+      "other": 796
+    }
+  },
+  "strictnessSample": {
+    "STU3": 16,
+    "R4": 215,
+    "R4B": 220,
+    "R5": 246
+  },
+  "packages": [
+    {
+      "name": "health-types",
+      "version": "0.1.4",
+      "source": "workspace",
+      "releases": {
+        "DSTU2": {
+          "supported": false,
+          "examples": 2677,
+          "passed": 0,
+          "failed": 2677,
+          "passRate": 0,
+          "rejections": {}
+        },
+        "STU3": {
+          "supported": true,
+          "examples": 1664,
+          "passed": 1490,
+          "failed": 174,
+          "passRate": 89.5,
+          "rejections": {
+            "missing-required": 174
+          }
+        },
+        "R4": {
+          "supported": true,
+          "examples": 2911,
+          "passed": 2711,
+          "failed": 200,
+          "passRate": 93.1,
+          "rejections": {
+            "missing-required": 198,
+            "too-complex": 2
+          }
+        },
+        "R4B": {
+          "supported": true,
+          "examples": 3022,
+          "passed": 2999,
+          "failed": 23,
+          "passRate": 99.2,
+          "rejections": {
+            "null-placeholder": 9,
+            "missing-required": 13,
+            "too-complex": 1
+          }
+        },
+        "R5": {
+          "supported": true,
+          "examples": 2824,
+          "passed": 2822,
+          "failed": 2,
+          "passRate": 99.9,
+          "rejections": {
+            "missing-required": 1,
+            "too-complex": 1
+          }
+        }
+      },
+      "strictness": {
+        "STU3": {
+          "supported": true,
+          "mutants": 110,
+          "rejected": 110,
+          "rejectionRate": 100,
+          "byMutation": {
+            "unknown-property": {
+              "mutants": 16,
+              "rejected": 16
+            },
+            "wrong-primitive-type": {
+              "mutants": 16,
+              "rejected": 16
+            },
+            "missing-required": {
+              "mutants": 16,
+              "rejected": 16
+            },
+            "invalid-code": {
+              "mutants": 16,
+              "rejected": 16
+            },
+            "array-as-object": {
+              "mutants": 14,
+              "rejected": 14
+            },
+            "unknown-contained-resource": {
+              "mutants": 16,
+              "rejected": 16
+            },
+            "unknown-property-in-contained": {
+              "mutants": 16,
+              "rejected": 16
+            }
+          }
+        },
+        "R4": {
+          "supported": true,
+          "mutants": 1386,
+          "rejected": 1384,
+          "rejectionRate": 99.9,
+          "byMutation": {
+            "unknown-property": {
+              "mutants": 215,
+              "rejected": 215
+            },
+            "wrong-primitive-type": {
+              "mutants": 215,
+              "rejected": 215
+            },
+            "missing-required": {
+              "mutants": 179,
+              "rejected": 179
+            },
+            "invalid-code": {
+              "mutants": 168,
+              "rejected": 166
+            },
+            "array-as-object": {
+              "mutants": 187,
+              "rejected": 187
+            },
+            "unknown-contained-resource": {
+              "mutants": 211,
+              "rejected": 211
+            },
+            "unknown-property-in-contained": {
+              "mutants": 211,
+              "rejected": 211
+            }
+          }
+        },
+        "R4B": {
+          "supported": true,
+          "mutants": 1432,
+          "rejected": 1430,
+          "rejectionRate": 99.9,
+          "byMutation": {
+            "unknown-property": {
+              "mutants": 220,
+              "rejected": 220
+            },
+            "wrong-primitive-type": {
+              "mutants": 220,
+              "rejected": 220
+            },
+            "missing-required": {
+              "mutants": 187,
+              "rejected": 187
+            },
+            "invalid-code": {
+              "mutants": 179,
+              "rejected": 177
+            },
+            "array-as-object": {
+              "mutants": 194,
+              "rejected": 194
+            },
+            "unknown-contained-resource": {
+              "mutants": 216,
+              "rejected": 216
+            },
+            "unknown-property-in-contained": {
+              "mutants": 216,
+              "rejected": 216
+            }
+          }
+        },
+        "R5": {
+          "supported": true,
+          "mutants": 1595,
+          "rejected": 1593,
+          "rejectionRate": 99.9,
+          "byMutation": {
+            "unknown-property": {
+              "mutants": 246,
+              "rejected": 246
+            },
+            "wrong-primitive-type": {
+              "mutants": 246,
+              "rejected": 246
+            },
+            "missing-required": {
+              "mutants": 202,
+              "rejected": 202
+            },
+            "invalid-code": {
+              "mutants": 199,
+              "rejected": 197
+            },
+            "array-as-object": {
+              "mutants": 218,
+              "rejected": 218
+            },
+            "unknown-contained-resource": {
+              "mutants": 242,
+              "rejected": 242
+            },
+            "unknown-property-in-contained": {
+              "mutants": 242,
+              "rejected": 242
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "@types/fhir",
+      "version": "0.0.44",
+      "source": "npm",
+      "releases": {
+        "DSTU2": {
+          "supported": true,
+          "examples": 2677,
+          "passed": 2104,
+          "failed": 573,
+          "passRate": 78.6,
+          "rejections": {
+            "excess-property": 535,
+            "missing-required": 25,
+            "too-complex": 1,
+            "null-placeholder": 5,
+            "primitive-extension": 3,
+            "other": 10
+          }
+        },
+        "STU3": {
+          "supported": true,
+          "examples": 1664,
+          "passed": 1489,
+          "failed": 175,
+          "passRate": 89.5,
+          "rejections": {
+            "excess-property": 103,
+            "missing-required": 174
+          }
+        },
+        "R4": {
+          "supported": true,
+          "examples": 2911,
+          "passed": 2534,
+          "failed": 377,
+          "passRate": 87,
+          "rejections": {
+            "missing-required": 198,
+            "excess-property": 294,
+            "too-complex": 1,
+            "null-placeholder": 1
+          }
+        },
+        "R4B": {
+          "supported": true,
+          "examples": 3022,
+          "passed": 2689,
+          "failed": 333,
+          "passRate": 89,
+          "rejections": {
+            "null-placeholder": 8,
+            "excess-property": 314,
+            "missing-required": 12
+          }
+        },
+        "R5": {
+          "supported": true,
+          "examples": 2824,
+          "passed": 2399,
+          "failed": 425,
+          "passRate": 85,
+          "rejections": {
+            "excess-property": 357,
+            "not-assignable": 67,
+            "null-placeholder": 1,
+            "missing-required": 1
+          }
+        }
+      },
+      "strictness": {
+        "STU3": {
+          "supported": true,
+          "mutants": 110,
+          "rejected": 78,
+          "rejectionRate": 70.9,
+          "byMutation": {
+            "unknown-property": {
+              "mutants": 16,
+              "rejected": 16
+            },
+            "wrong-primitive-type": {
+              "mutants": 16,
+              "rejected": 16
+            },
+            "missing-required": {
+              "mutants": 16,
+              "rejected": 16
+            },
+            "invalid-code": {
+              "mutants": 16,
+              "rejected": 0
+            },
+            "array-as-object": {
+              "mutants": 14,
+              "rejected": 14
+            },
+            "unknown-contained-resource": {
+              "mutants": 16,
+              "rejected": 0
+            },
+            "unknown-property-in-contained": {
+              "mutants": 16,
+              "rejected": 16
+            }
+          }
+        },
+        "R4": {
+          "supported": true,
+          "mutants": 1386,
+          "rejected": 1173,
+          "rejectionRate": 84.6,
+          "byMutation": {
+            "unknown-property": {
+              "mutants": 215,
+              "rejected": 215
+            },
+            "wrong-primitive-type": {
+              "mutants": 215,
+              "rejected": 215
+            },
+            "missing-required": {
+              "mutants": 179,
+              "rejected": 179
+            },
+            "invalid-code": {
+              "mutants": 168,
+              "rejected": 166
+            },
+            "array-as-object": {
+              "mutants": 187,
+              "rejected": 187
+            },
+            "unknown-contained-resource": {
+              "mutants": 211,
+              "rejected": 0
+            },
+            "unknown-property-in-contained": {
+              "mutants": 211,
+              "rejected": 211
+            }
+          }
+        },
+        "R4B": {
+          "supported": true,
+          "mutants": 1432,
+          "rejected": 1214,
+          "rejectionRate": 84.8,
+          "byMutation": {
+            "unknown-property": {
+              "mutants": 220,
+              "rejected": 220
+            },
+            "wrong-primitive-type": {
+              "mutants": 220,
+              "rejected": 220
+            },
+            "missing-required": {
+              "mutants": 187,
+              "rejected": 187
+            },
+            "invalid-code": {
+              "mutants": 179,
+              "rejected": 177
+            },
+            "array-as-object": {
+              "mutants": 194,
+              "rejected": 194
+            },
+            "unknown-contained-resource": {
+              "mutants": 216,
+              "rejected": 0
+            },
+            "unknown-property-in-contained": {
+              "mutants": 216,
+              "rejected": 216
+            }
+          }
+        },
+        "R5": {
+          "supported": true,
+          "mutants": 1595,
+          "rejected": 1351,
+          "rejectionRate": 84.7,
+          "byMutation": {
+            "unknown-property": {
+              "mutants": 246,
+              "rejected": 246
+            },
+            "wrong-primitive-type": {
+              "mutants": 246,
+              "rejected": 246
+            },
+            "missing-required": {
+              "mutants": 202,
+              "rejected": 202
+            },
+            "invalid-code": {
+              "mutants": 199,
+              "rejected": 197
+            },
+            "array-as-object": {
+              "mutants": 218,
+              "rejected": 218
+            },
+            "unknown-contained-resource": {
+              "mutants": 242,
+              "rejected": 0
+            },
+            "unknown-property-in-contained": {
+              "mutants": 242,
+              "rejected": 242
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "@medplum/fhirtypes",
+      "version": "5.3.1",
+      "source": "npm",
+      "releases": {
+        "DSTU2": {
+          "supported": false,
+          "examples": 2677,
+          "passed": 0,
+          "failed": 2677,
+          "passRate": 0,
+          "rejections": {}
+        },
+        "STU3": {
+          "supported": false,
+          "examples": 1664,
+          "passed": 0,
+          "failed": 1664,
+          "passRate": 0,
+          "rejections": {}
+        },
+        "R4": {
+          "supported": true,
+          "examples": 2911,
+          "passed": 2640,
+          "failed": 271,
+          "passRate": 90.7,
+          "rejections": {
+            "missing-required": 198,
+            "primitive-extension": 61,
+            "too-complex": 2,
+            "not-assignable": 11
+          }
+        },
+        "R4B": {
+          "supported": false,
+          "examples": 3022,
+          "passed": 0,
+          "failed": 3022,
+          "passRate": 0,
+          "rejections": {}
+        },
+        "R5": {
+          "supported": false,
+          "examples": 2824,
+          "passed": 0,
+          "failed": 2824,
+          "passRate": 0,
+          "rejections": {}
+        }
+      },
+      "strictness": {
+        "STU3": {
+          "supported": false,
+          "mutants": 110,
+          "rejected": 0,
+          "rejectionRate": 0,
+          "byMutation": {}
+        },
+        "R4": {
+          "supported": true,
+          "mutants": 1386,
+          "rejected": 1384,
+          "rejectionRate": 99.9,
+          "byMutation": {
+            "unknown-property": {
+              "mutants": 215,
+              "rejected": 215
+            },
+            "wrong-primitive-type": {
+              "mutants": 215,
+              "rejected": 215
+            },
+            "missing-required": {
+              "mutants": 179,
+              "rejected": 179
+            },
+            "invalid-code": {
+              "mutants": 168,
+              "rejected": 166
+            },
+            "array-as-object": {
+              "mutants": 187,
+              "rejected": 187
+            },
+            "unknown-contained-resource": {
+              "mutants": 211,
+              "rejected": 211
+            },
+            "unknown-property-in-contained": {
+              "mutants": 211,
+              "rejected": 211
+            }
+          }
+        },
+        "R4B": {
+          "supported": false,
+          "mutants": 1432,
+          "rejected": 0,
+          "rejectionRate": 0,
+          "byMutation": {}
+        },
+        "R5": {
+          "supported": false,
+          "mutants": 1595,
+          "rejected": 0,
+          "rejectionRate": 0,
+          "byMutation": {}
+        }
+      }
+    }
+  ]
+}

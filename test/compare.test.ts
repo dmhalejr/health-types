@@ -1,0 +1,273 @@
+import { existsSync, readFileSync } from 'fs';
+import { join } from 'path';
+import { describe, expect, it } from 'vitest';
+import {
+  MUTATION_NAMES,
+  mutate,
+  rulesOf,
+  sampleByType,
+} from '../tools/compare/mutations';
+import { PACKAGES, RELEASES } from '../tools/compare/packages';
+import {
+  Comparison,
+  markdownTable,
+  packageReport,
+  percent,
+  strictness,
+  STRICTNESS_RELEASES,
+  strictnessTable,
+  supported,
+  unsupported,
+  unsupportedStrictness,
+} from '../tools/compare/report';
+
+const root = join(__dirname, '..');
+
+const perRelease = <K extends string, V>(
+  names: readonly K[],
+  value: (name: K) => V,
+): Record<K, V> =>
+  Object.fromEntries(names.map((name) => [name, value(name)])) as Record<K, V>;
+
+describe('comparison report', () => {
+  it('gives a release the package has no types for 0 of its examples', () => {
+    expect(unsupported(1578)).toEqual({
+      supported: false,
+      examples: 1578,
+      passed: 0,
+      failed: 1578,
+      passRate: 0,
+      rejections: {},
+    });
+    expect(unsupportedStrictness(40)).toEqual({
+      supported: false,
+      mutants: 40,
+      rejected: 0,
+      rejectionRate: 0,
+      byMutation: {},
+    });
+  });
+
+  it('rounds pass rates to one decimal', () => {
+    expect(percent(2711, 2911)).toBe(93.1);
+    expect(percent(0, 0)).toBe(0);
+    expect(supported(2911, 200, { 'missing-required': 198 })).toMatchObject({
+      passed: 2711,
+      failed: 200,
+      passRate: 93.1,
+    });
+  });
+
+  it('counts rejected invalid resources per mutation', () => {
+    expect(
+      strictness([
+        { mutation: 'invalid-code', rejected: true },
+        { mutation: 'invalid-code', rejected: false },
+        { mutation: 'unknown-property', rejected: true },
+      ]),
+    ).toEqual({
+      supported: true,
+      mutants: 3,
+      rejected: 2,
+      rejectionRate: 66.7,
+      byMutation: {
+        'unknown-property': { mutants: 1, rejected: 1 },
+        'invalid-code': { mutants: 2, rejected: 1 },
+      },
+    });
+  });
+
+  it('marks an unsupported release in the tables and keeps its 0', () => {
+    const comparison = {
+      examples: perRelease(RELEASES, () => 100),
+      packages: [
+        packageReport(
+          PACKAGES[0],
+          '1.0.0',
+          perRelease(RELEASES, (release) =>
+            release === 'DSTU2' ? unsupported(100) : supported(100, 10, {}),
+          ),
+          perRelease(STRICTNESS_RELEASES, (release) =>
+            release === 'STU3'
+              ? unsupportedStrictness(4)
+              : strictness([
+                  { mutation: 'invalid-code', rejected: true },
+                  { mutation: 'invalid-code', rejected: false },
+                  { mutation: 'unknown-property', rejected: true },
+                  { mutation: 'unknown-property', rejected: true },
+                ]),
+          ),
+        ),
+      ],
+    } as Comparison;
+
+    expect(markdownTable(comparison).split('\n')[2]).toBe(
+      '| `health-types` 1.0.0 | 0.0% (no types) | 90.0% | 90.0% | 90.0% | 90.0% |',
+    );
+    expect(strictnessTable(comparison).split('\n')).toEqual([
+      '| Package | STU3 (4) | R4 (4) | R4B (4) | R5 (4) |',
+      '|---|---|---|---|---|',
+      '| `health-types` 1.0.0 | 0.0% (no types) | 75.0% | 75.0% | 75.0% |',
+    ]);
+    expect(comparison.packages[0].source).toBe('workspace');
+  });
+
+  it('pins every compared package to an exact version', () => {
+    PACKAGES.forEach(({ version }) =>
+      expect(version).toMatch(/^(workspace|\d+\.\d+\.\d+)$/),
+    );
+  });
+});
+
+describe('invalid resources', () => {
+  const rules = rulesOf({
+    name: 'Thing',
+    kind: 'resource',
+    abstract: false,
+    elements: [
+      { path: 'Thing', min: 0, max: '*', types: [] },
+      { path: 'Thing.id', min: 0, max: '1', types: ['id'] },
+      { path: 'Thing.contained', min: 0, max: '*', types: ['Resource'] },
+      {
+        path: 'Thing.status',
+        min: 1,
+        max: '1',
+        types: ['code'],
+        binding: { strength: 'required' },
+      },
+      { path: 'Thing.name', min: 0, max: '*', types: ['HumanName'] },
+      { path: 'Thing.value[x]', min: 1, max: '1', types: ['string'] },
+      { path: 'Thing.name.family', min: 1, max: '1', types: ['string'] },
+    ],
+  });
+  const resource = {
+    resourceType: 'Thing',
+    status: 'active',
+    name: [{ family: 'A' }, { family: 'B' }],
+  };
+
+  it('reads the rules of top-level elements only', () => {
+    expect(rules.map(({ name }) => name)).toEqual([
+      'id',
+      'contained',
+      'status',
+      'name',
+    ]);
+    expect(rules[2]).toEqual({
+      name: 'status',
+      required: true,
+      repeats: false,
+      requiredCode: true,
+    });
+  });
+
+  it('makes one invalid copy per mutation that applies', () => {
+    const mutants = mutate(resource, rules);
+    const of = (mutation: string) =>
+      mutants.find((mutant) => mutant.mutation === mutation)?.resource;
+
+    expect(mutants.map(({ mutation }) => mutation)).toEqual(MUTATION_NAMES);
+    expect(of('missing-required')).not.toHaveProperty('status');
+    expect(of('invalid-code')).toHaveProperty('status', 'not-a-valid-code');
+    expect(of('array-as-object')).toHaveProperty('name', { family: 'A' });
+    expect(of('unknown-contained-resource')).toHaveProperty('contained', [
+      { resourceType: 'NotAResource' },
+    ]);
+    expect(resource).toEqual({
+      resourceType: 'Thing',
+      status: 'active',
+      name: [{ family: 'A' }, { family: 'B' }],
+    });
+  });
+
+  it('skips a mutation the resource has no element for', () => {
+    expect(
+      mutate({ resourceType: 'Thing' }, [rules[0]]).map(
+        ({ mutation }) => mutation,
+      ),
+    ).toEqual(['unknown-property', 'wrong-primitive-type']);
+  });
+
+  it('samples the first resources of each type', () => {
+    expect(
+      sampleByType(
+        ['A', 'A', 'B', 'A', 'B', 'B'].map((resourceType, id) => ({
+          resourceType,
+          id,
+        })),
+        2,
+      ).map(({ id }) => id),
+    ).toEqual([0, 1, 2, 4]);
+  });
+});
+
+const dataFile = join(root, 'docs', 'comparison.json');
+
+describe.skipIf(!existsSync(dataFile))('docs/comparison.json', () => {
+  const comparison: Comparison = existsSync(dataFile)
+    ? JSON.parse(readFileSync(dataFile, 'utf-8'))
+    : ({} as Comparison);
+
+  it('has a result for every package and release', () => {
+    expect(comparison.packages.map(({ name }) => name)).toEqual(
+      PACKAGES.map(({ name }) => name),
+    );
+    comparison.packages.forEach((report) =>
+      RELEASES.forEach((release) => {
+        const result = report.releases[release];
+
+        expect(result.examples).toBe(comparison.examples[release]);
+        expect(result.passRate).toBe(percent(result.passed, result.examples));
+        if (!result.supported) expect(result.passed).toBe(0);
+      }),
+    );
+  });
+
+  it('was measured against the pinned versions', () => {
+    PACKAGES.filter(({ version }) => version !== 'workspace').forEach(
+      ({ name, version }) =>
+        expect(
+          comparison.packages.find((report) => report.name === name)?.version,
+        ).toBe(version),
+    );
+  });
+
+  it('has a strictness result for every package and release', () => {
+    comparison.packages.forEach((report) =>
+      STRICTNESS_RELEASES.forEach((release) => {
+        const result = report.strictness[release];
+
+        expect(result.mutants).toBe(
+          comparison.packages[0].strictness[release].mutants,
+        );
+        expect(result.rejectionRate).toBe(
+          percent(result.rejected, result.mutants),
+        );
+        if (!result.supported) expect(result.rejected).toBe(0);
+      }),
+    );
+  });
+
+  it('explains every rejection reason and mutation it counts', () => {
+    comparison.packages.forEach((report) => {
+      RELEASES.forEach((release) =>
+        Object.keys(report.releases[release].rejections).forEach((reason) =>
+          expect(comparison.rejectionReasons).toHaveProperty(reason),
+        ),
+      );
+      STRICTNESS_RELEASES.forEach((release) =>
+        Object.keys(report.strictness[release].byMutation).forEach((mutation) =>
+          expect(comparison.mutations).toHaveProperty(mutation),
+        ),
+      );
+    });
+  });
+
+  it('is the tables the README shows', () => {
+    const readme = readFileSync(join(root, 'README.md'), 'utf-8');
+
+    expect(readme).toContain(markdownTable(comparison));
+    expect(readme).toContain(strictnessTable(comparison));
+    expect(readme).toContain(`Measured on ${comparison.measured}`);
+  });
+});
