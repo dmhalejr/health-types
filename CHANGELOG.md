@@ -4,6 +4,8 @@ Versions follow [semantic versioning](https://semver.org/); until 1.0 every rele
 
 ## Unreleased
 
+Tests have a 30-second timeout instead of Vitest's 5 seconds: a test that runs the TypeScript compiler timed out on a slow CI runner.
+
 The README has a section describing how these types differ from `@types/fhir` 0.0.44, for people and coding agents choosing a package.
 
 `Bundle` and `Bundle_Entry` take an optional type parameter for the entries' resource type: `Bundle<Patient>` types `entry[].resource` as `Patient`. Plain `Bundle` still allows every resource, so existing code is unaffected.
