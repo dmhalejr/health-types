@@ -162,6 +162,65 @@ Every example resource that HL7 publishes was type-checked, as an object literal
 
 No example is rejected because of a wrong code, a missing property or any other defect of the types. Measured 2026-11-01; [docs/schema-notes.md](docs/schema-notes.md) has the method and the rest of the numbers.
 
+## How this compares with @types/fhir
+
+[`@types/fhir`](https://www.npmjs.com/package/@types/fhir) from DefinitelyTyped is the established FHIR types package, maintained by volunteers and used far more widely than this one. Both are generated from HL7's definitions and agree on most things, including which fields are required. This section describes where they differ, for people and coding agents deciding which fits a project. It reflects `@types/fhir` 0.0.44 as measured on 2026-12-22 and will go out of date as either package changes.
+
+**In short.** `health-types` aims to accept exactly what the FHIR specification accepts, for STU3, R4, R4B and R5. `@types/fhir` also covers DSTU2 and offers base `Resource` and `DomainResource` interfaces in every release. Either is a reasonable choice.
+
+Differences in design:
+
+| | health-types | @types/fhir 0.0.44 |
+|---|---|---|
+| Releases | STU3, R4, R4B, R5 | DSTU2, STU3, R4, R4B, R5 |
+| `contained` and the entries of a plain `Bundle` | The union of every resource, so `resourceType` narrows and an unknown one is an error | A base `Resource` with `resourceType: string`, which is more permissive; `Bundle<FhirResource>` gives narrowing |
+| `Bundle<Patient>` | Yes | Yes |
+| Base `Resource` and `DomainResource` interfaces | STU3 only; `ResourceList` otherwise | All releases |
+| Optional properties | `name?: T` | `name?: T \| undefined`, which also allows an explicit `undefined` under `exactOptionalPropertyTypes` |
+| STU3 coded fields with a required binding | Unions of their codes | `string` |
+| Layout | One file per type; a project loads the release it imports | One file per release; all are loaded where `@types` packages are included automatically |
+
+Places where the two disagreed about the specification when measured. These are the kind of thing generated types get wrong on either side, and they may since have been fixed:
+
+- R5 `SearchParameter.base` and `target`, `OperationDefinition.resource` and `GraphDefinition.node.type` did not list current resource names such as `Patient` in `@types/fhir`.
+- R5 `DeviceMetric.color` was a union of colour names in `@types/fhir`; the value set also allows RGB codes, so it is `string` here.
+- 60 repeating STU3 references, such as `AdverseEvent.subjectMedicalHistory`, also accepted a single object in `@types/fhir`.
+- `_name` arrays did not accept the `null` placeholders FHIR JSON uses (`_given: [null, {…}]`) in `@types/fhir`.
+- `@types/fhir` had `_id` on elements in R4, R4B and R5, where `id` cannot carry extensions.
+
+HL7's official examples, type-checked as literals of their resource type, passed at 93.1% (R4), 99.2% (R4B) and 99.9% (R5) here and at 87.0%, 89.0% and 85.0% with `@types/fhir`. Most of that gap is the second row of the table: a literal placed where a base `Resource` is expected may not have the properties of its real type. Data parsed at run time is not checked that way.
+
+What the first row and two of the list items look like in use:
+
+```ts
+import type { Bundle } from 'health-types/R4/Bundle';
+import type { Patient } from 'health-types/R4/Patient';
+import type { SearchParameter } from 'health-types/R5/SearchParameter';
+
+// Entries narrow on `resourceType` without a cast.
+export const firstBirthDate = (bundle: Bundle): string | undefined => {
+  const resource = bundle.entry?.[0]?.resource;
+
+  return resource?.resourceType === 'Patient' ? resource.birthDate : undefined;
+};
+
+export const unknownResource: Bundle = {
+  resourceType: 'Bundle',
+  type: 'collection',
+  // @ts-expect-error 'NotAThing' is not a FHIR resource
+  entry: [{ resource: { resourceType: 'NotAThing' } }],
+};
+
+// A placeholder beside a value that has no extension is valid FHIR JSON.
+export const withPlaceholder: Patient = {
+  resourceType: 'Patient',
+  name: [{ given: ['Peter', 'James'], _given: [null, { id: 'a' }] }],
+};
+
+// R5 resource names.
+export const byPatient: Pick<SearchParameter, 'base'> = { base: ['Patient'] };
+```
+
 ## Where it comes from
 
 The types are generated from the definitions HL7 publishes for each release at `https://hl7.org/fhir/<release>/definitions.json.zip`: the JSON Schema, the structure definitions of every resource and datatype, and the value sets. The generator is in this repository (`tools/`) and is not part of the package. [CONTRIBUTING](CONTRIBUTING.md) explains how to run it and [docs/architecture.md](docs/architecture.md) how it works.
