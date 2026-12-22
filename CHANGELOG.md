@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org/); until 1.0 every release bumps the patch number (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
 
+## Unreleased
+
+The README links each difference from `@types/fhir` to the report filed with DefinitelyTyped.
+
 ## 0.1.4 (2026-12-22)
 
 Changes to the types:

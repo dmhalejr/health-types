@@ -180,13 +180,13 @@ Differences in design:
 | STU3 coded fields with a required binding | Unions of their codes | `string` |
 | Layout | One file per type; a project loads the release it imports | One file per release; all are loaded where `@types` packages are included automatically |
 
-Places where the two disagreed about the specification when measured. These are the kind of thing generated types get wrong on either side, and they may since have been fixed:
+Places where the two disagreed about the specification when measured. These are the kind of thing generated types get wrong on either side, each has been reported to DefinitelyTyped, and they may since have been fixed:
 
-- R5 `SearchParameter.base` and `target`, `OperationDefinition.resource` and `GraphDefinition.node.type` did not list current resource names such as `Patient` in `@types/fhir`.
-- R5 `DeviceMetric.color` was a union of colour names in `@types/fhir`; the value set also allows RGB codes, so it is `string` here.
-- 60 repeating STU3 references, such as `AdverseEvent.subjectMedicalHistory`, also accepted a single object in `@types/fhir`.
-- `_name` arrays did not accept the `null` placeholders FHIR JSON uses (`_given: [null, {…}]`) in `@types/fhir`.
-- `@types/fhir` had `_id` on elements in R4, R4B and R5, where `id` cannot carry extensions.
+- R5 `SearchParameter.base` and `target`, `OperationDefinition.resource` and `GraphDefinition.node.type` did not list current resource names such as `Patient` in `@types/fhir`. ([reported](https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/76330))
+- R5 `DeviceMetric.color` was a union of colour names in `@types/fhir`; the value set also allows RGB codes, so it is `string` here. ([reported](https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/76331))
+- About 60 repeating STU3 references, such as `AdverseEvent.subjectMedicalHistory`, also accepted a single object in `@types/fhir`. ([reported](https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/76332))
+- `_name` arrays did not accept the `null` placeholders FHIR JSON uses (`_given: [null, {…}]`) in `@types/fhir`. ([reported](https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/76333))
+- `@types/fhir` had `_id` on elements in R4, R4B and R5, where `id` cannot carry extensions. ([reported](https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/76334))
 
 HL7's official examples, type-checked as literals of their resource type, passed at 93.1% (R4), 99.2% (R4B) and 99.9% (R5) here and at 87.0%, 89.0% and 85.0% with `@types/fhir`. Most of that gap is the second row of the table: a literal placed where a base `Resource` is expected may not have the properties of its real type. Data parsed at run time is not checked that way.
 
