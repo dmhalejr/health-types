@@ -9,6 +9,7 @@
     "Invalid resources rejected: from the examples every package with types for the release accepts, the first two of each resource type in file-name order are taken. Each is changed in up to nine ways that break a rule of the specification (see \"mutations\"); a change that needs an element the example does not have is skipped. Each changed copy is compiled the same way and is rejected when the compiler reports an error.",
     "Because the sample is taken from examples every package accepts, R4 examples with primitive extensions (which @medplum/fhirtypes rejects) are not in it.",
     "Invalid resources are made for STU3, R4, R4B and R5 only: the changes are derived from the HL7 definitions, which this repository does not have for DSTU2.",
+    "Clinical data (\"corpora\"): the same two measures on R4 resources from outside HL7's specification, because the official examples are mostly conformance resources. Each archive is pinned by its SHA-256, and \"selection\" says what is taken from it. Resources are typed as their own resource type; the Synthea resources are taken out of their Bundles first.",
     "A release the package has no types for is not compiled. It is marked \"supported\": false and its counts and rates are null."
   ],
   "howToRead": [
@@ -19,7 +20,8 @@
     "A rejected example is not always a defect of the types. \"missing-required\" examples omit a field the specification requires; in STU3 and R4 every package rejects the same number of them.",
     "\"excess-property\" does not mean the package lacks the property. See \"rejectionReasons\" and \"excessPropertyInContainedOrEntry\".",
     "Both measures use object literals. TypeScript does not apply the excess-property check to data that is parsed at run time and cast, so differences of that kind show there as missing narrowing, not as errors.",
-    "The official examples are mostly conformance resources (ValueSet, StructureDefinition, CodeSystem), not clinical records; see \"exampleMix\". The STU3 download has no clinical resources.",
+    "The official examples are mostly conformance resources (ValueSet, StructureDefinition, CodeSystem), not clinical records; see \"exampleMix\". The STU3 download has no clinical resources. \"corpora\" has the same measures on clinical R4 data.",
+    "The clinical data is small and R4 only. The implementation guide examples are written by hand to be valid; the Synthea records are generated. None of it is data from a production system.",
     "This is the measurement of the health-types authors. The numbers hold for the listed versions only. The \"workspace\" package is this repository at \"commit\", which can be ahead of the published version of the same number.",
     "\"adoption\" is how widely each package is used, from the public npm registry on the day of the run. It is not a measure of type quality, and it is the largest difference between the packages."
   ],
@@ -114,12 +116,615 @@
     "R4B": 220,
     "R5": 246
   },
+  "corpora": [
+    {
+      "name": "us-core",
+      "title": "US Core 8.0.1",
+      "selection": "Every example resource of the implementation guide package.",
+      "url": "https://packages.fhir.org/hl7.fhir.us.core/8.0.1",
+      "sha256": "3c02eef48ef10617021bee95e58cbc66d596ceda8cada24b72000d33ad67c464",
+      "release": "R4",
+      "resources": 228,
+      "mix": {
+        "Observation": 138,
+        "QuestionnaireResponse": 7,
+        "Library": 6,
+        "Questionnaire": 6,
+        "ServiceRequest": 6,
+        "Bundle": 5,
+        "Condition": 5,
+        "DiagnosticReport": 5,
+        "other": 50
+      },
+      "strictnessSample": 49,
+      "packages": [
+        {
+          "name": "health-types",
+          "accepted": {
+            "supported": true,
+            "examples": 228,
+            "passed": 228,
+            "failed": 0,
+            "passRate": 100,
+            "rejections": {},
+            "excessPropertyInContainedOrEntry": 0
+          },
+          "strictness": {
+            "supported": true,
+            "mutants": 320,
+            "rejected": 310,
+            "rejectionRate": 96.9,
+            "kindsFullyRejected": 7,
+            "kinds": 9,
+            "byMutation": {
+              "unknown-property": {
+                "mutants": 49,
+                "rejected": 49
+              },
+              "wrong-primitive-type": {
+                "mutants": 49,
+                "rejected": 49
+              },
+              "missing-required": {
+                "mutants": 33,
+                "rejected": 33
+              },
+              "invalid-code": {
+                "mutants": 36,
+                "rejected": 36
+              },
+              "array-as-object": {
+                "mutants": 45,
+                "rejected": 45
+              },
+              "two-choice-values": {
+                "mutants": 6,
+                "rejected": 0
+              },
+              "missing-required-choice": {
+                "mutants": 4,
+                "rejected": 0
+              },
+              "unknown-contained-resource": {
+                "mutants": 49,
+                "rejected": 49
+              },
+              "unknown-property-in-contained": {
+                "mutants": 49,
+                "rejected": 49
+              }
+            }
+          }
+        },
+        {
+          "name": "@types/fhir",
+          "accepted": {
+            "supported": true,
+            "examples": 228,
+            "passed": 221,
+            "failed": 7,
+            "passRate": 96.9,
+            "rejections": {
+              "excess-property": 7
+            },
+            "excessPropertyInContainedOrEntry": 7
+          },
+          "strictness": {
+            "supported": true,
+            "mutants": 320,
+            "rejected": 261,
+            "rejectionRate": 81.6,
+            "kindsFullyRejected": 6,
+            "kinds": 9,
+            "byMutation": {
+              "unknown-property": {
+                "mutants": 49,
+                "rejected": 49
+              },
+              "wrong-primitive-type": {
+                "mutants": 49,
+                "rejected": 49
+              },
+              "missing-required": {
+                "mutants": 33,
+                "rejected": 33
+              },
+              "invalid-code": {
+                "mutants": 36,
+                "rejected": 36
+              },
+              "array-as-object": {
+                "mutants": 45,
+                "rejected": 45
+              },
+              "two-choice-values": {
+                "mutants": 6,
+                "rejected": 0
+              },
+              "missing-required-choice": {
+                "mutants": 4,
+                "rejected": 0
+              },
+              "unknown-contained-resource": {
+                "mutants": 49,
+                "rejected": 0
+              },
+              "unknown-property-in-contained": {
+                "mutants": 49,
+                "rejected": 49
+              }
+            }
+          }
+        },
+        {
+          "name": "@medplum/fhirtypes",
+          "accepted": {
+            "supported": true,
+            "examples": 228,
+            "passed": 226,
+            "failed": 2,
+            "passRate": 99.1,
+            "rejections": {
+              "primitive-extension": 2
+            },
+            "excessPropertyInContainedOrEntry": 0
+          },
+          "strictness": {
+            "supported": true,
+            "mutants": 320,
+            "rejected": 310,
+            "rejectionRate": 96.9,
+            "kindsFullyRejected": 7,
+            "kinds": 9,
+            "byMutation": {
+              "unknown-property": {
+                "mutants": 49,
+                "rejected": 49
+              },
+              "wrong-primitive-type": {
+                "mutants": 49,
+                "rejected": 49
+              },
+              "missing-required": {
+                "mutants": 33,
+                "rejected": 33
+              },
+              "invalid-code": {
+                "mutants": 36,
+                "rejected": 36
+              },
+              "array-as-object": {
+                "mutants": 45,
+                "rejected": 45
+              },
+              "two-choice-values": {
+                "mutants": 6,
+                "rejected": 0
+              },
+              "missing-required-choice": {
+                "mutants": 4,
+                "rejected": 0
+              },
+              "unknown-contained-resource": {
+                "mutants": 49,
+                "rejected": 49
+              },
+              "unknown-property-in-contained": {
+                "mutants": 49,
+                "rejected": 49
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ips",
+      "title": "International Patient Summary 2.0.1",
+      "selection": "Every example resource of the implementation guide package.",
+      "url": "https://packages.fhir.org/hl7.fhir.uv.ips/2.0.1",
+      "sha256": "7183242b70fb2a9058aa3701fb607517a3c2fd0e3100d1d8c538d744c2adf799",
+      "release": "R4",
+      "resources": 44,
+      "mix": {
+        "Observation": 13,
+        "Bundle": 5,
+        "AllergyIntolerance": 3,
+        "Organization": 3,
+        "Patient": 3,
+        "Device": 2,
+        "Procedure": 2,
+        "Composition": 1,
+        "other": 12
+      },
+      "strictnessSample": 19,
+      "packages": [
+        {
+          "name": "health-types",
+          "accepted": {
+            "supported": true,
+            "examples": 44,
+            "passed": 44,
+            "failed": 0,
+            "passRate": 100,
+            "rejections": {},
+            "excessPropertyInContainedOrEntry": 0
+          },
+          "strictness": {
+            "supported": true,
+            "mutants": 117,
+            "rejected": 111,
+            "rejectionRate": 94.9,
+            "kindsFullyRejected": 7,
+            "kinds": 9,
+            "byMutation": {
+              "unknown-property": {
+                "mutants": 19,
+                "rejected": 19
+              },
+              "wrong-primitive-type": {
+                "mutants": 19,
+                "rejected": 19
+              },
+              "missing-required": {
+                "mutants": 9,
+                "rejected": 9
+              },
+              "invalid-code": {
+                "mutants": 10,
+                "rejected": 10
+              },
+              "array-as-object": {
+                "mutants": 16,
+                "rejected": 16
+              },
+              "two-choice-values": {
+                "mutants": 4,
+                "rejected": 0
+              },
+              "missing-required-choice": {
+                "mutants": 2,
+                "rejected": 0
+              },
+              "unknown-contained-resource": {
+                "mutants": 19,
+                "rejected": 19
+              },
+              "unknown-property-in-contained": {
+                "mutants": 19,
+                "rejected": 19
+              }
+            }
+          }
+        },
+        {
+          "name": "@types/fhir",
+          "accepted": {
+            "supported": true,
+            "examples": 44,
+            "passed": 39,
+            "failed": 5,
+            "passRate": 88.6,
+            "rejections": {
+              "excess-property": 5
+            },
+            "excessPropertyInContainedOrEntry": 5
+          },
+          "strictness": {
+            "supported": true,
+            "mutants": 117,
+            "rejected": 92,
+            "rejectionRate": 78.6,
+            "kindsFullyRejected": 6,
+            "kinds": 9,
+            "byMutation": {
+              "unknown-property": {
+                "mutants": 19,
+                "rejected": 19
+              },
+              "wrong-primitive-type": {
+                "mutants": 19,
+                "rejected": 19
+              },
+              "missing-required": {
+                "mutants": 9,
+                "rejected": 9
+              },
+              "invalid-code": {
+                "mutants": 10,
+                "rejected": 10
+              },
+              "array-as-object": {
+                "mutants": 16,
+                "rejected": 16
+              },
+              "two-choice-values": {
+                "mutants": 4,
+                "rejected": 0
+              },
+              "missing-required-choice": {
+                "mutants": 2,
+                "rejected": 0
+              },
+              "unknown-contained-resource": {
+                "mutants": 19,
+                "rejected": 0
+              },
+              "unknown-property-in-contained": {
+                "mutants": 19,
+                "rejected": 19
+              }
+            }
+          }
+        },
+        {
+          "name": "@medplum/fhirtypes",
+          "accepted": {
+            "supported": true,
+            "examples": 44,
+            "passed": 33,
+            "failed": 11,
+            "passRate": 75,
+            "rejections": {
+              "primitive-extension": 11
+            },
+            "excessPropertyInContainedOrEntry": 0
+          },
+          "strictness": {
+            "supported": true,
+            "mutants": 117,
+            "rejected": 111,
+            "rejectionRate": 94.9,
+            "kindsFullyRejected": 7,
+            "kinds": 9,
+            "byMutation": {
+              "unknown-property": {
+                "mutants": 19,
+                "rejected": 19
+              },
+              "wrong-primitive-type": {
+                "mutants": 19,
+                "rejected": 19
+              },
+              "missing-required": {
+                "mutants": 9,
+                "rejected": 9
+              },
+              "invalid-code": {
+                "mutants": 10,
+                "rejected": 10
+              },
+              "array-as-object": {
+                "mutants": 16,
+                "rejected": 16
+              },
+              "two-choice-values": {
+                "mutants": 4,
+                "rejected": 0
+              },
+              "missing-required-choice": {
+                "mutants": 2,
+                "rejected": 0
+              },
+              "unknown-contained-resource": {
+                "mutants": 19,
+                "rejected": 19
+              },
+              "unknown-property-in-contained": {
+                "mutants": 19,
+                "rejected": 19
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "synthea",
+      "title": "Synthea sample data, November 2021",
+      "selection": "The resources inside the first 15 patient records in file-name order: up to 20 of each resource type, taken in turn from every record. The shared hospital and practitioner files are left out, so there is no Organization, Practitioner or Location.",
+      "url": "https://synthetichealth.github.io/synthea-sample-data/downloads/synthea_sample_data_fhir_r4_nov2021.zip",
+      "sha256": "6d3c5433bcae4791bc5c30469d1445b430fb4894d5c13bda15fee0584bbd7778",
+      "release": "R4",
+      "resources": 326,
+      "mix": {
+        "AllergyIntolerance": 20,
+        "CarePlan": 20,
+        "CareTeam": 20,
+        "Claim": 20,
+        "Condition": 20,
+        "DiagnosticReport": 20,
+        "DocumentReference": 20,
+        "Encounter": 20,
+        "other": 166
+      },
+      "strictnessSample": 38,
+      "packages": [
+        {
+          "name": "health-types",
+          "accepted": {
+            "supported": true,
+            "examples": 326,
+            "passed": 326,
+            "failed": 0,
+            "passRate": 100,
+            "rejections": {},
+            "excessPropertyInContainedOrEntry": 0
+          },
+          "strictness": {
+            "supported": true,
+            "mutants": 257,
+            "rejected": 241,
+            "rejectionRate": 93.8,
+            "kindsFullyRejected": 7,
+            "kinds": 9,
+            "byMutation": {
+              "unknown-property": {
+                "mutants": 38,
+                "rejected": 38
+              },
+              "wrong-primitive-type": {
+                "mutants": 38,
+                "rejected": 38
+              },
+              "missing-required": {
+                "mutants": 28,
+                "rejected": 28
+              },
+              "invalid-code": {
+                "mutants": 34,
+                "rejected": 34
+              },
+              "array-as-object": {
+                "mutants": 27,
+                "rejected": 27
+              },
+              "two-choice-values": {
+                "mutants": 10,
+                "rejected": 0
+              },
+              "missing-required-choice": {
+                "mutants": 6,
+                "rejected": 0
+              },
+              "unknown-contained-resource": {
+                "mutants": 38,
+                "rejected": 38
+              },
+              "unknown-property-in-contained": {
+                "mutants": 38,
+                "rejected": 38
+              }
+            }
+          }
+        },
+        {
+          "name": "@types/fhir",
+          "accepted": {
+            "supported": true,
+            "examples": 326,
+            "passed": 306,
+            "failed": 20,
+            "passRate": 93.9,
+            "rejections": {
+              "excess-property": 20
+            },
+            "excessPropertyInContainedOrEntry": 20
+          },
+          "strictness": {
+            "supported": true,
+            "mutants": 257,
+            "rejected": 203,
+            "rejectionRate": 79,
+            "kindsFullyRejected": 6,
+            "kinds": 9,
+            "byMutation": {
+              "unknown-property": {
+                "mutants": 38,
+                "rejected": 38
+              },
+              "wrong-primitive-type": {
+                "mutants": 38,
+                "rejected": 38
+              },
+              "missing-required": {
+                "mutants": 28,
+                "rejected": 28
+              },
+              "invalid-code": {
+                "mutants": 34,
+                "rejected": 34
+              },
+              "array-as-object": {
+                "mutants": 27,
+                "rejected": 27
+              },
+              "two-choice-values": {
+                "mutants": 10,
+                "rejected": 0
+              },
+              "missing-required-choice": {
+                "mutants": 6,
+                "rejected": 0
+              },
+              "unknown-contained-resource": {
+                "mutants": 38,
+                "rejected": 0
+              },
+              "unknown-property-in-contained": {
+                "mutants": 38,
+                "rejected": 38
+              }
+            }
+          }
+        },
+        {
+          "name": "@medplum/fhirtypes",
+          "accepted": {
+            "supported": true,
+            "examples": 326,
+            "passed": 326,
+            "failed": 0,
+            "passRate": 100,
+            "rejections": {},
+            "excessPropertyInContainedOrEntry": 0
+          },
+          "strictness": {
+            "supported": true,
+            "mutants": 257,
+            "rejected": 241,
+            "rejectionRate": 93.8,
+            "kindsFullyRejected": 7,
+            "kinds": 9,
+            "byMutation": {
+              "unknown-property": {
+                "mutants": 38,
+                "rejected": 38
+              },
+              "wrong-primitive-type": {
+                "mutants": 38,
+                "rejected": 38
+              },
+              "missing-required": {
+                "mutants": 28,
+                "rejected": 28
+              },
+              "invalid-code": {
+                "mutants": 34,
+                "rejected": 34
+              },
+              "array-as-object": {
+                "mutants": 27,
+                "rejected": 27
+              },
+              "two-choice-values": {
+                "mutants": 10,
+                "rejected": 0
+              },
+              "missing-required-choice": {
+                "mutants": 6,
+                "rejected": 0
+              },
+              "unknown-contained-resource": {
+                "mutants": 38,
+                "rejected": 38
+              },
+              "unknown-property-in-contained": {
+                "mutants": 38,
+                "rejected": 38
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
   "packages": [
     {
       "name": "health-types",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "source": "workspace",
-      "commit": "baaf1bd",
+      "commit": "978e588",
       "adoption": {
         "weeklyDownloads": 27,
         "firstPublished": "2026-11-01"

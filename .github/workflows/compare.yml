@@ -15,6 +15,7 @@ on:
       - 'tools/compare/**'
       - 'tools/generator/**'
       - 'docs/comparison.json'
+      - 'docs/migrating-from-types-fhir.json'
       - '.github/workflows/compare.yml'
 
 permissions:
@@ -33,9 +34,18 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run fetch -- --version all
+      # The clinical data is pinned by checksum, so a cached copy is as good as
+      # a download; the harness downloads again if the bytes are not the pinned ones.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/corpora
+          key: corpora-${{ hashFiles('tools/compare/corpora.ts') }}
       # Installs the pinned versions of the other packages into a temporary
       # project (without their install scripts) and compiles HL7's examples.
       - run: npm run compare -- --check --out comparison.json --summary "$GITHUB_STEP_SUMMARY"
+      # The names of @types/fhir's types in this package must be the committed ones.
+      - run: npm run compare:names
+      - run: git diff --exit-code -- docs/migrating-from-types-fhir.json
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

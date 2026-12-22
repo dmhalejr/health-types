@@ -57,6 +57,27 @@ export interface PackageReport {
   strictness: Record<StrictnessRelease, StrictnessResult>;
 }
 
+/** Both measures on clinical data from outside HL7's own examples. */
+export interface CorpusReport {
+  name: string;
+  title: string;
+  /** What is taken from the archive. */
+  selection: string;
+  url: string;
+  /** The archive the result was measured on. */
+  sha256: string;
+  release: Release;
+  resources: number;
+  mix: Record<string, number>;
+  /** Valid resources the invalid ones were made from. */
+  strictnessSample: number;
+  packages: {
+    name: string;
+    accepted: ReleaseResult;
+    strictness: StrictnessResult;
+  }[];
+}
+
 export interface Comparison {
   measured: string;
   typescript: string;
@@ -70,6 +91,8 @@ export interface Comparison {
   exampleMix: Record<Release, Record<string, number>>;
   /** Valid examples the invalid resources were made from, per release. */
   strictnessSample: Record<StrictnessRelease, number>;
+  /** Clinical data: implementation guide examples and synthetic patient records, all R4. */
+  corpora: CorpusReport[];
   packages: PackageReport[];
 }
 
@@ -80,6 +103,7 @@ export const METHOD = [
   'Invalid resources rejected: from the examples every package with types for the release accepts, the first two of each resource type in file-name order are taken. Each is changed in up to nine ways that break a rule of the specification (see "mutations"); a change that needs an element the example does not have is skipped. Each changed copy is compiled the same way and is rejected when the compiler reports an error.',
   'Because the sample is taken from examples every package accepts, R4 examples with primitive extensions (which @medplum/fhirtypes rejects) are not in it.',
   'Invalid resources are made for STU3, R4, R4B and R5 only: the changes are derived from the HL7 definitions, which this repository does not have for DSTU2.',
+  'Clinical data ("corpora"): the same two measures on R4 resources from outside HL7\'s specification, because the official examples are mostly conformance resources. Each archive is pinned by its SHA-256, and "selection" says what is taken from it. Resources are typed as their own resource type; the Synthea resources are taken out of their Bundles first.',
   'A release the package has no types for is not compiled. It is marked "supported": false and its counts and rates are null.',
 ];
 
@@ -91,7 +115,8 @@ export const HOW_TO_READ = [
   'A rejected example is not always a defect of the types. "missing-required" examples omit a field the specification requires; in STU3 and R4 every package rejects the same number of them.',
   '"excess-property" does not mean the package lacks the property. See "rejectionReasons" and "excessPropertyInContainedOrEntry".',
   'Both measures use object literals. TypeScript does not apply the excess-property check to data that is parsed at run time and cast, so differences of that kind show there as missing narrowing, not as errors.',
-  'The official examples are mostly conformance resources (ValueSet, StructureDefinition, CodeSystem), not clinical records; see "exampleMix". The STU3 download has no clinical resources.',
+  'The official examples are mostly conformance resources (ValueSet, StructureDefinition, CodeSystem), not clinical records; see "exampleMix". The STU3 download has no clinical resources. "corpora" has the same measures on clinical R4 data.',
+  'The clinical data is small and R4 only. The implementation guide examples are written by hand to be valid; the Synthea records are generated. None of it is data from a production system.',
   'This is the measurement of the health-types authors. The numbers hold for the listed versions only. The "workspace" package is this repository at "commit", which can be ahead of the published version of the same number.',
   '"adoption" is how widely each package is used, from the public npm registry on the day of the run. It is not a measure of type quality, and it is the largest difference between the packages.',
 ];
@@ -293,6 +318,32 @@ export const kindTable = (
     ),
   ].join('\n');
 
+/**
+ * The README table of clinical data, per corpus: resources accepted, then
+ * invalid resources rejected. Counts, because the corpora are small.
+ */
+export const corpusTable = ({ corpora, packages }: Comparison): string =>
+  [
+    ...header(
+      'Package',
+      corpora.map(
+        (corpus: CorpusReport) => `${corpus.title} (${corpus.resources})`,
+      ),
+    ),
+    ...packages.map((report: PackageReport, index: number) =>
+      row(
+        label(report),
+        corpora.map((corpus: CorpusReport) => {
+          const { accepted, strictness: strict } = corpus.packages[index];
+
+          return accepted.passed === null || strict.rejected === null
+            ? NO_TYPES
+            : `${accepted.passed} of ${corpus.resources} accepted; ${strict.kindsFullyRejected} of ${strict.kinds} kinds, ${strict.rejected} of ${strict.mutants} rejected`;
+        }),
+      ),
+    ),
+  ].join('\n');
+
 /** The README table of npm figures. */
 export const adoptionTable = ({ packages }: Comparison): string =>
   [
@@ -349,7 +400,7 @@ export const differences = (
     );
 };
 
-/** The four tables, as the README shows them. */
+/** The comparison's tables, as the README shows them. */
 export const summary = (comparison: Comparison): string =>
   [
     `Measured on ${comparison.measured} with TypeScript ${comparison.typescript}.`,
@@ -357,6 +408,7 @@ export const summary = (comparison: Comparison): string =>
     `### Official examples accepted\n\n${markdownTable(comparison)}`,
     `### Invalid resources rejected\n\n${strictnessTable(comparison)}`,
     `### R4 by kind of change\n\n${kindTable(comparison, 'R4')}`,
+    `### Clinical data (R4)\n\n${corpusTable(comparison)}`,
   ].join('\n\n');
 
 export { MUTATIONS };
