@@ -4,6 +4,8 @@ Versions follow [semantic versioning](https://semver.org/); until 1.0 every rele
 
 ## Unreleased
 
+The README has a section describing how these types differ from `@types/fhir` 0.0.44, for people and coding agents choosing a package.
+
 `Bundle` and `Bundle_Entry` take an optional type parameter for the entries' resource type: `Bundle<Patient>` types `entry[].resource` as `Patient`. Plain `Bundle` still allows every resource, so existing code is unaffected.
 
 STU3: `ResourceList` no longer lists the abstract `Resource` and `DomainResource` or `Parameters` twice, and `Parameters` now has `resourceType: 'Parameters'`. Before, narrowing the STU3 union on `resourceType` did not compile and a `Parameters` literal with its `resourceType` was rejected; HL7's STU3 schema has both faults. `Composition.confidentiality` is now the union `'U' | 'L' | 'M' | 'N' | 'R' | 'V'` in STU3 and R4: the generator also reads HL7's v3 terminology (`v3-codesystems.json`), which those two archives ship. Data fetched earlier needs `npm run fetch -- --version STU3 R4 --force` to pick the file up. The README no longer says a resource import loads only the files it uses: it loads its whole release.
