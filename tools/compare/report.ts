@@ -307,4 +307,56 @@ export const adoptionTable = ({ packages }: Comparison): string =>
     ),
   ].join('\n');
 
+/**
+ * The part of a comparison that a re-run must reproduce: everything except
+ * the day it ran, npm's figures of that day, and the label of the workspace
+ * build.
+ */
+export const measurements = (comparison: Comparison): unknown => ({
+  ...comparison,
+  measured: undefined,
+  packages: comparison.packages.map((report: PackageReport) => ({
+    ...report,
+    adoption: undefined,
+    commit: undefined,
+    version: report.source === 'workspace' ? undefined : report.version,
+  })),
+});
+
+/** Paths at which two JSON values differ, such as `packages.1.releases.R4.passed`. */
+export const differences = (
+  expected: unknown,
+  actual: unknown,
+  path = '',
+): string[] => {
+  const isObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null;
+
+  if (!isObject(expected) || !isObject(actual)) {
+    return expected === actual
+      ? []
+      : [
+          `${path}: recorded ${JSON.stringify(expected)}, now ${JSON.stringify(
+            actual,
+          )}`,
+        ];
+  }
+
+  return [...new Set([...Object.keys(expected), ...Object.keys(actual)])]
+    .sort()
+    .flatMap((key: string) =>
+      differences(expected[key], actual[key], path ? `${path}.${key}` : key),
+    );
+};
+
+/** The four tables, as the README shows them. */
+export const summary = (comparison: Comparison): string =>
+  [
+    `Measured on ${comparison.measured} with TypeScript ${comparison.typescript}.`,
+    `### Adoption\n\n${adoptionTable(comparison)}`,
+    `### Official examples accepted\n\n${markdownTable(comparison)}`,
+    `### Invalid resources rejected\n\n${strictnessTable(comparison)}`,
+    `### R4 by kind of change\n\n${kindTable(comparison, 'R4')}`,
+  ].join('\n\n');
+
 export { MUTATIONS };

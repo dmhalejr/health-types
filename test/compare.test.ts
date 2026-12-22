@@ -12,8 +12,10 @@ import { PACKAGES, RELEASES } from '../tools/compare/packages';
 import {
   adoptionTable,
   Comparison,
+  differences,
   kindTable,
   markdownTable,
+  measurements,
   packageReport,
   percent,
   strictness,
@@ -132,6 +134,48 @@ describe('comparison report', () => {
       source: 'workspace',
       commit: 'abc1234',
     });
+  });
+
+  it('lists where a re-run differs from the recorded result', () => {
+    expect(
+      differences({ a: { b: 1, c: [1, 2] } }, { a: { b: 1, c: [1, 2] } }),
+    ).toEqual([]);
+    expect(
+      differences({ a: { b: 1, c: [1, 2] } }, { a: { b: 2, c: [1, 2, 3] } }),
+    ).toEqual(['a.b: recorded 1, now 2', 'a.c.2: recorded undefined, now 3']);
+  });
+
+  it('does not hold a re-run to the date, npm figures or workspace label', () => {
+    const report = (version: string, downloads: number, commit: string) =>
+      ({
+        measured: commit,
+        packages: [
+          {
+            name: 'health-types',
+            version,
+            source: 'workspace',
+            commit,
+            adoption: { weeklyDownloads: downloads, firstPublished: null },
+            releases: { R4: { passed: 1 } },
+          },
+          { name: 'other', version, source: 'npm', releases: {} },
+        ],
+      } as unknown as Comparison);
+    const clean = (comparison: Comparison) =>
+      JSON.parse(JSON.stringify(measurements(comparison)));
+
+    expect(
+      differences(
+        clean(report('1.0.0', 1, 'a')),
+        clean(report('1.0.0', 9, 'b')),
+      ),
+    ).toEqual([]);
+    expect(
+      differences(
+        clean(report('1.0.0', 1, 'a')),
+        clean(report('1.0.1', 1, 'a')),
+      ),
+    ).toEqual(['packages.1.version: recorded "1.0.0", now "1.0.1"']);
   });
 
   it('pins every compared package to an exact version', () => {
