@@ -26,7 +26,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 | D20 | Continuous integration | Decided |
 | D21 | Versioning and releases | Decided |
 | D22 | Publishing from GitHub Actions | Decided |
-| D23 | `Bundle<T>` and `Bundle_Entry<T>` take the entry's resource type | Proposed: implemented, awaiting the maintainer's confirmation |
+| D23 | `Bundle<T>` and `Bundle_Entry<T>` take the entry's resource type | Decided |
 
 ## D1. Squash the repository history (2026-10-31)
 
@@ -150,6 +150,6 @@ The decisions that shaped the project, in the order they were made, with the rea
 
 ## D23. `Bundle<T>` and `Bundle_Entry<T>` take the entry's resource type (2026-12-22)
 
-**Proposed.** `Bundle` and `Bundle_Entry` have one type parameter, `T extends ResourceList = ResourceList`, used for `Bundle_Entry.resource`. A search for patients is a `Bundle<Patient>` and its entries need no narrowing; the plain names mean what they meant before, so no existing code changes.
+**Decided.** Released in 0.1.4. `Bundle` and `Bundle_Entry` have one type parameter, `T extends ResourceList = ResourceList`, used for `Bundle_Entry.resource`. A search for patients is a `Bundle<Patient>` and its entries need no narrowing; the plain names mean what they meant before, so no existing code changes.
 **Why.** A comparison with `@types/fhir` (0.0.44) showed this as the one typing feature it had that these types lacked. Its default is a base `Resource` whose `resourceType` is any string, which accepts unknown resource types and cannot be narrowed; the default here stays the full union.
 **Not done.** `contained` and `Parameters.parameter.resource` stay `ResourceList`: a parameter there would have to be added to every resource.

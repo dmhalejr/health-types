@@ -2,17 +2,17 @@
 
 Versions follow [semantic versioning](https://semver.org/); until 1.0 every release bumps the patch number (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
 
-## Unreleased
+## 0.1.4 (2026-12-22)
 
-Tests have a 30-second timeout instead of Vitest's 5 seconds: a test that runs the TypeScript compiler timed out on a slow CI runner.
+Changes to the types:
 
-The README has a section describing how these types differ from `@types/fhir` 0.0.44, for people and coding agents choosing a package.
+- STU3: `ResourceList` no longer lists the abstract `Resource` and `DomainResource` or `Parameters` twice, and `Parameters` now has a required `resourceType: 'Parameters'`. Before, narrowing the STU3 union on `resourceType` did not compile and a `Parameters` literal with its `resourceType` was rejected; HL7's STU3 schema has both faults. STU3 code that built a `Parameters` without `resourceType` now has to add it.
+- `Bundle` and `Bundle_Entry` take an optional type parameter for the entries' resource type: `Bundle<Patient>` types `entry[].resource` as `Patient`. Plain `Bundle` still allows every resource, so existing code is unaffected.
+- `Composition.confidentiality` is now the union `'U' | 'L' | 'M' | 'N' | 'R' | 'V'` in STU3 and R4: the generator also reads HL7's v3 terminology (`v3-codesystems.json`), which those two archives ship. Data fetched earlier needs `npm run fetch -- --version STU3 R4 --force` to pick the file up.
 
-`Bundle` and `Bundle_Entry` take an optional type parameter for the entries' resource type: `Bundle<Patient>` types `entry[].resource` as `Patient`. Plain `Bundle` still allows every resource, so existing code is unaffected.
+Documentation: the README has a section describing how these types differ from `@types/fhir` 0.0.44, for people and coding agents choosing a package, and no longer says a resource import loads only the files it uses: it loads its whole release. The release steps in CONTRIBUTING describe publishing from the version tag, and `AGENTS.md` requires a changelog entry with every change.
 
-STU3: `ResourceList` no longer lists the abstract `Resource` and `DomainResource` or `Parameters` twice, and `Parameters` now has `resourceType: 'Parameters'`. Before, narrowing the STU3 union on `resourceType` did not compile and a `Parameters` literal with its `resourceType` was rejected; HL7's STU3 schema has both faults. `Composition.confidentiality` is now the union `'U' | 'L' | 'M' | 'N' | 'R' | 'V'` in STU3 and R4: the generator also reads HL7's v3 terminology (`v3-codesystems.json`), which those two archives ship. Data fetched earlier needs `npm run fetch -- --version STU3 R4 --force` to pick the file up. The README no longer says a resource import loads only the files it uses: it loads its whole release.
-
-Forged zip headers can no longer bypass the size limit on unzipped archives. The release steps in CONTRIBUTING now describe publishing from the version tag. `AGENTS.md` now requires a changelog entry with every such change.
+Tooling: forged zip headers can no longer bypass the size limit on unzipped archives. Tests have a 30-second timeout instead of Vitest's 5 seconds, because a test that runs the TypeScript compiler timed out on a slow CI runner.
 
 ## 0.1.3 (2026-12-03)
 
