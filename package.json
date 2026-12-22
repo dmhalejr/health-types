@@ -58,6 +58,7 @@
         "cli": "node -r ts-node/register/transpile-only tools/cli.ts",
         "fetch": "node -r ts-node/register/transpile-only tools/cli.ts fetch",
         "generate": "node -r ts-node/register/transpile-only tools/cli.ts generate",
+        "compare": "node --max-old-space-size=8192 -r ts-node/register/transpile-only tools/compare/index.ts",
         "check:examples": "node --max-old-space-size=8192 -r ts-node/register/transpile-only tools/check-examples.ts",
         "build:package": "node -r ts-node/register/transpile-only tools/build-types.ts",
         "prepack": "npm run build:package",

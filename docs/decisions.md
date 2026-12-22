@@ -27,6 +27,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 | D21 | Versioning and releases | Decided |
 | D22 | Publishing from GitHub Actions | Decided |
 | D23 | `Bundle<T>` and `Bundle_Entry<T>` take the entry's resource type | Decided |
+| D24 | Publish a reproducible comparison with other FHIR type packages | Decided |
 
 ## D1. Squash the repository history (2026-10-31)
 
@@ -153,3 +154,11 @@ The decisions that shaped the project, in the order they were made, with the rea
 **Decided.** Released in 0.1.4. `Bundle` and `Bundle_Entry` have one type parameter, `T extends ResourceList = ResourceList`, used for `Bundle_Entry.resource`. A search for patients is a `Bundle<Patient>` and its entries need no narrowing; the plain names mean what they meant before, so no existing code changes.
 **Why.** A comparison with `@types/fhir` (0.0.44) showed this as the one typing feature it had that these types lacked. Its default is a base `Resource` whose `resourceType` is any string, which accepts unknown resource types and cannot be narrowed; the default here stays the full union.
 **Not done.** `contained` and `Parameters.parameter.resource` stay `ResourceList`: a parameter there would have to be added to every resource.
+
+## D24. Publish a reproducible comparison with other FHIR type packages (2026-12-22)
+
+**Decided.** `npm run compare` installs pinned versions of `@types/fhir` and `@medplum/fhirtypes` into a temporary project and writes `docs/comparison.json` with two measures per package and release: the share of official examples the types accept (DSTU2 to R5), and the share of deliberately invalid resources they reject (STU3 to R5, the releases whose definitions this repository has). The README shows both tables, and a test fails when they disagree with the data.
+**Why.** People and coding agents choosing a package should be able to check a number instead of trusting a sentence. The other packages are installed at run time so they never become dependencies.
+**Why two measures.** Examples accepted alone rewards loose types: a type that accepts anything scores 100%. The invalid resources are made from examples every package accepts, by seven changes that each break a rule a type can express (`tools/compare/mutations.ts`).
+**Rules.** A release a package has no types for scores 0 and is marked `supported: false` (in the tables, "no types"); that includes this package's DSTU2. There is no figure combined over the releases: it would mostly measure how many releases a package covers. The versions are pinned, so a result is a statement about those versions. The data explains its own terms (`howToRead`, `rejectionReasons`, `mutations`, `exampleMix`) so that it is not misread without the README.
+**Reviewed.** An independent read (2026-12-22) found the first version easy to misread: "excess-property" looked like missing properties, and the example mix and the overlap of rejection counts were not stated. Those are the notes above. It also found HL7's STU3 examples download has only conformance resources.

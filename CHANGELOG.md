@@ -4,6 +4,8 @@ Versions follow [semantic versioning](https://semver.org/); until 1.0 every rele
 
 ## Unreleased
 
+`npm run compare` type-checks HL7's official examples of DSTU2, STU3, R4, R4B and R5 against these types, `@types/fhir` and `@medplum/fhirtypes`, then checks how many deliberately invalid resources each rejects, and writes both to `docs/comparison.json`; the README shows the two tables. A release a package has no types for counts as 0 and is marked as not covered.
+
 The README links each difference from `@types/fhir` to the report filed with DefinitelyTyped.
 
 ## 0.1.4 (2026-12-22)

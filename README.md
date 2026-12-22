@@ -6,6 +6,7 @@ TypeScript types for the HL7® FHIR® standard, generated from HL7's own definit
 - **One file per type**, imported by name, and one release at a time: importing from `R4` never loads STU3, R4B or R5. A datatype such as `HumanName` loads only the few files it needs; any resource loads its whole release, because `contained` can hold every other resource.
 - **Documented.** Every property carries the description from the specification as JSDoc.
 - **Faithful to the specification, not just to its JSON Schema.** Required fields, coded values and the set of properties come from the structure definitions and value sets that HL7 publishes next to the schema (see [What the types say](#what-the-types-say)).
+- **Measured.** How these types and other FHIR type packages do on HL7's official examples, and on invalid resources, is in [docs/comparison.json](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.json), with a [summary below](#measured-against-other-packages); `npm run compare` reproduces it.
 
 ```ts
 import type { Observation } from 'health-types/R4/Observation';
@@ -161,6 +162,36 @@ Every example resource that HL7 publishes was type-checked, as an object literal
 | R5 | 2,824 | 99.9% | 1 | 1 (compiler limit) |
 
 No example is rejected because of a wrong code, a missing property or any other defect of the types. Measured 2026-11-01; [docs/schema-notes.md](docs/schema-notes.md) has the method and the rest of the numbers.
+
+## Measured against other packages
+
+Two measures, for this package and the two most downloaded FHIR type packages on npm. Measured on 2026-12-22 with TypeScript 5.9.3. Both use object literals typed as their resource type and compiled with strict TypeScript.
+
+**Official examples accepted.** The share of HL7's official examples that compile, per FHIR release (number of examples in brackets).
+
+| Package | DSTU2 (2677) | STU3 (1664) | R4 (2911) | R4B (3022) | R5 (2824) |
+|---|---|---|---|---|---|
+| `health-types` 0.1.4 | 0.0% (no types) | 89.5% | 93.1% | 99.2% | 99.9% |
+| `@types/fhir` 0.0.44 | 78.6% | 89.5% | 87.0% | 89.0% | 85.0% |
+| `@medplum/fhirtypes` 5.3.1 | 0.0% (no types) | 0.0% (no types) | 90.7% | 0.0% (no types) | 0.0% (no types) |
+
+**Invalid resources rejected.** Valid examples changed to break a rule of the specification (an unknown property, a missing required element, a value that is not a code, and four more), and the share of those the types reject (number of invalid resources in brackets). Without this, the first table would reward loose types: a type that accepts anything accepts every example.
+
+| Package | STU3 (110) | R4 (1386) | R4B (1432) | R5 (1595) |
+|---|---|---|---|---|
+| `health-types` 0.1.4 | 100.0% | 99.9% | 99.9% | 99.9% |
+| `@types/fhir` 0.0.44 | 70.9% | 84.6% | 84.8% | 84.7% |
+| `@medplum/fhirtypes` 5.3.1 | 0.0% (no types) | 99.9% | 0.0% (no types) | 0.0% (no types) |
+
+How to read them:
+
+- **0.0% (no types)** means the package does not cover that release, not that its types were checked and failed. `health-types` does not cover DSTU2; `@medplum/fhirtypes` is R4 only by design. Do not average across releases.
+- **Most of the gap to `@types/fhir` in both tables has one cause.** It types `contained` and the entries of a plain `Bundle` as a base `Resource`. A literal there is rejected for properties `Resource` does not declare (294 of its 377 rejected R4 examples), and a contained resource with an unknown `resourceType` is accepted. It is not missing those properties on the real types, and `Bundle<FhirResource>` narrows entries. Data parsed at run time and cast is not checked this way at all.
+- **`@medplum/fhirtypes` rejects the same invalid R4 resources as this package.** 61 of its rejected R4 examples use primitive extensions (`_birthDate`), which it leaves out by design.
+- **A rejected example is not always a fault of the types.** 198 R4 examples and 174 STU3 examples omit a field the specification requires; every package rejects those same examples.
+- **The examples are mostly conformance resources.** In R4, 63% are `ValueSet`, `StructureDefinition` or `CodeSystem`. HL7's STU3 download has no clinical resources at all (10 resource types), so the STU3 columns say little about `Patient` or `Observation`.
+- **This is our own measurement of our own package.** `@types/fhir` is used far more widely. The harness is in [tools/compare](https://github.com/dmhalejr/health-types/blob/master/tools/compare); in a clone, `npm run fetch -- --version all` then `npm run compare` reproduces it. The other packages are pinned in [packages.ts](https://github.com/dmhalejr/health-types/blob/master/tools/compare/packages.ts), and the numbers hold for those versions only. The `health-types` row is this repository as built at the time of the run.
+- **The data.** [docs/comparison.json](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.json) has the counts, each package's rejections by reason, a glossary of the reasons and of the seven changes, the mix of examples, and the method.
 
 ## How this compares with @types/fhir
 
