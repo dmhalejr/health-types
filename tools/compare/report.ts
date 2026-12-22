@@ -6,27 +6,43 @@ export const STRICTNESS_RELEASES = ['STU3', 'R4', 'R4B', 'R5'] as const;
 
 export type StrictnessRelease = (typeof STRICTNESS_RELEASES)[number];
 
-/** How one package did on one release's official examples. */
+/**
+ * How one package did on one release's official examples. The counts are
+ * `null` when the package has no types for the release: nothing was compiled.
+ */
 export interface ReleaseResult {
-  /** False when the package has no types for the release; it then passes none. */
   supported: boolean;
   examples: number;
-  passed: number;
-  failed: number;
-  /** Percentage with one decimal; 0 for an unsupported release. */
-  passRate: number;
+  passed: number | null;
+  failed: number | null;
+  /** Percentage with one decimal. */
+  passRate: number | null;
   /** Rejected examples per reason. One example can count under several, so these can add up to more than `failed`. */
   rejections: Record<string, number>;
+  /**
+   * Of the `excess-property` examples, those where the property sits inside a
+   * contained resource or a Bundle entry's resource.
+   */
+  excessPropertyInContainedOrEntry: number | null;
 }
 
 /** How many deliberately invalid resources a package's types reject. */
 export interface StrictnessResult {
   supported: boolean;
   mutants: number;
-  rejected: number;
-  /** Percentage with one decimal; 0 for an unsupported release. */
-  rejectionRate: number;
+  rejected: number | null;
+  /** Percentage with one decimal. */
+  rejectionRate: number | null;
+  /** Kinds of change of which the package rejects every instance, out of the kinds tried. */
+  kindsFullyRejected: number | null;
+  kinds: number;
   byMutation: Partial<Record<Mutation, { mutants: number; rejected: number }>>;
+}
+
+/** Public npm figures, so the reader does not have to look up how widely each package is used. */
+export interface Adoption {
+  weeklyDownloads: number | null;
+  firstPublished: string | null;
 }
 
 export interface PackageReport {
@@ -34,6 +50,9 @@ export interface PackageReport {
   version: string;
   /** `workspace`: built from this repository at the time of the run; `npm`: the published package. */
   source: 'workspace' | 'npm';
+  /** For the workspace package: the commit it was built from, and whether the tree had uncommitted changes. */
+  commit?: string;
+  adoption: Adoption;
   releases: Record<Release, ReleaseResult>;
   strictness: Record<StrictnessRelease, StrictnessResult>;
 }
@@ -56,20 +75,25 @@ export interface Comparison {
 
 export const METHOD = [
   "Examples accepted: every JSON file in HL7's official examples download for a release that parses and has a resourceType is one example.",
-  'Each example is written as an object literal typed as its resource type, imported from the package, and compiled with strict TypeScript.',
+  'Each example is written as an object literal typed as its resource type, imported from the package, and compiled with TypeScript (strict, skipLibCheck, bundler module resolution, no ambient @types). Bundle examples are typed as the plain Bundle of each package, without a type argument.',
   'An example passes when the compiler reports no error for it. A resource type the package does not export is an error.',
-  'Invalid resources rejected: from the examples every package with types for the release accepts, the first two of each resource type are taken. Each is changed in up to seven ways that break a rule of the specification (see "mutations"), and each changed copy is compiled the same way. A copy is rejected when the compiler reports an error.',
-  'A release the package has no types for is not compiled: it accepts 0 of the examples and rejects 0 of the invalid resources, and is marked "supported": false.',
+  'Invalid resources rejected: from the examples every package with types for the release accepts, the first two of each resource type in file-name order are taken. Each is changed in up to nine ways that break a rule of the specification (see "mutations"); a change that needs an element the example does not have is skipped. Each changed copy is compiled the same way and is rejected when the compiler reports an error.',
+  'Because the sample is taken from examples every package accepts, R4 examples with primitive extensions (which @medplum/fhirtypes rejects) are not in it.',
+  'Invalid resources are made for STU3, R4, R4B and R5 only: the changes are derived from the HL7 definitions, which this repository does not have for DSTU2.',
+  'A release the package has no types for is not compiled. It is marked "supported": false and its counts and rates are null.',
 ];
 
 export const HOW_TO_READ = [
-  'Do not average or add the rates across releases: "supported": false says the package does not cover the release, not that its types are poor.',
+  '"supported": false says the package does not cover the release, not that its types are poor. Do not treat null as 0, and do not average or add rates across releases.',
   'Examples accepted alone rewards loose types: a type that accepts anything scores 100%. Read it together with invalid resources rejected.',
-  'A rejected example is not always a defect of the types. "missing-required" examples omit a field the specification requires, and the same examples are rejected by every package.',
-  '"excess-property" does not mean the package lacks the property. See "rejectionReasons".',
+  'The rejection rate counts instances, so one kind of change that a package accepts lowers it once per sampled resource. "kindsFullyRejected" and "byMutation" show how many kinds are behind a rate; a gap of 15 points can be a single kind.',
+  'Three kinds (unknown-property, wrong-primitive-type, unknown-property-in-contained) are rejected by any type that is not "any", and the changes are all at the top level of the resource or in an added contained resource. The rates say nothing about nested elements.',
+  'A rejected example is not always a defect of the types. "missing-required" examples omit a field the specification requires; in STU3 and R4 every package rejects the same number of them.',
+  '"excess-property" does not mean the package lacks the property. See "rejectionReasons" and "excessPropertyInContainedOrEntry".',
   'Both measures use object literals. TypeScript does not apply the excess-property check to data that is parsed at run time and cast, so differences of that kind show there as missing narrowing, not as errors.',
-  'The official examples are mostly conformance resources (ValueSet, StructureDefinition, CodeSystem), not clinical records; see "exampleMix".',
-  'The numbers hold for the listed versions only. The "workspace" package is this repository as built at the time of the run, which can be ahead of the published version of the same number.',
+  'The official examples are mostly conformance resources (ValueSet, StructureDefinition, CodeSystem), not clinical records; see "exampleMix". The STU3 download has no clinical resources.',
+  'This is the measurement of the health-types authors. The numbers hold for the listed versions only. The "workspace" package is this repository at "commit", which can be ahead of the published version of the same number.',
+  '"adoption" is how widely each package is used, from the public npm registry on the day of the run. It is not a measure of type quality, and it is the largest difference between the packages.',
 ];
 
 export const REJECTION_REASONS: Record<string, string> = {
@@ -92,20 +116,22 @@ export const REJECTION_REASONS: Record<string, string> = {
 export const percent = (part: number, total: number): number =>
   total === 0 ? 0 : Math.round((part / total) * 1000) / 10;
 
-/** The result of a release the package has no types for. */
+/** The result of a release the package has no types for: nothing is measured. */
 export const unsupported = (examples: number): ReleaseResult => ({
   supported: false,
   examples,
-  passed: 0,
-  failed: examples,
-  passRate: 0,
+  passed: null,
+  failed: null,
+  passRate: null,
   rejections: {},
+  excessPropertyInContainedOrEntry: null,
 });
 
 export const supported = (
   examples: number,
   failed: number,
   rejections: Record<string, number>,
+  excessPropertyInContainedOrEntry = 0,
 ): ReleaseResult => ({
   supported: true,
   examples,
@@ -113,13 +139,20 @@ export const supported = (
   failed,
   passRate: percent(examples - failed, examples),
   rejections,
+  excessPropertyInContainedOrEntry,
 });
 
-export const unsupportedStrictness = (mutants: number): StrictnessResult => ({
+/** `kinds`: the kinds of change tried on the release. */
+export const unsupportedStrictness = (
+  mutants: number,
+  kinds: number,
+): StrictnessResult => ({
   supported: false,
   mutants,
-  rejected: 0,
-  rejectionRate: 0,
+  rejected: null,
+  rejectionRate: null,
+  kindsFullyRejected: null,
+  kinds,
   byMutation: {},
 });
 
@@ -141,12 +174,16 @@ export const strictness = (
   });
 
   const rejected = outcomes.filter((outcome) => outcome.rejected).length;
+  const kinds = Object.values(byMutation);
 
   return {
     supported: true,
     mutants: outcomes.length,
     rejected,
     rejectionRate: percent(rejected, outcomes.length),
+    kindsFullyRejected: kinds.filter((kind) => kind.rejected === kind.mutants)
+      .length,
+    kinds: kinds.length,
     byMutation,
   };
 };
@@ -156,25 +193,30 @@ export const packageReport = (
   resolvedVersion: string,
   releases: Record<Release, ReleaseResult>,
   strict: Record<StrictnessRelease, StrictnessResult>,
+  adoption: Adoption = { weeklyDownloads: null, firstPublished: null },
+  commit?: string,
 ): PackageReport => ({
   name,
   version: resolvedVersion,
   source: version === 'workspace' ? 'workspace' : 'npm',
+  ...(version === 'workspace' && commit ? { commit } : {}),
+  adoption,
   releases,
   strictness: strict,
 });
 
-/** An unsupported release keeps its 0 and says why, so it is not read as a failed check. */
-const cell = (has: boolean, rate: number): string =>
-  has ? `${rate.toFixed(1)}%` : '0.0% (no types)';
+const NO_TYPES = 'n/a (no types)';
 
-const row = (report: PackageReport, cells: string[]): string =>
-  `| \`${report.name}\` ${report.version} | ${cells.join(' | ')} |`;
+const row = (label: string, cells: string[]): string =>
+  `| ${label} | ${cells.join(' | ')} |`;
 
-const header = (columns: string[]): string[] => [
-  `| Package | ${columns.join(' | ')} |`,
+const header = (first: string, columns: string[]): string[] => [
+  `| ${first} | ${columns.join(' | ')} |`,
   `|---|${columns.map(() => '---').join('|')}|`,
 ];
+
+const label = (report: PackageReport): string =>
+  `\`${report.name}\` ${report.version}`;
 
 /**
  * The README table of examples accepted: one row per package, one column per
@@ -184,25 +226,26 @@ const header = (columns: string[]): string[] => [
 export const markdownTable = ({ packages, examples }: Comparison): string =>
   [
     ...header(
+      'Package',
       RELEASES.map((release: Release) => `${release} (${examples[release]})`),
     ),
     ...packages.map((report: PackageReport) =>
       row(
-        report,
-        RELEASES.map((release: Release) =>
-          cell(
-            report.releases[release].supported,
-            report.releases[release].passRate,
-          ),
-        ),
+        label(report),
+        RELEASES.map((release: Release) => {
+          const { passRate } = report.releases[release];
+
+          return passRate === null ? NO_TYPES : `${passRate.toFixed(1)}%`;
+        }),
       ),
     ),
   ].join('\n');
 
-/** The README table of invalid resources rejected. */
+/** The README table of invalid resources rejected, as kinds of change fully rejected and the share of instances. */
 export const strictnessTable = ({ packages }: Comparison): string =>
   [
     ...header(
+      'Package',
       STRICTNESS_RELEASES.map(
         (release: StrictnessRelease) =>
           `${release} (${packages[0].strictness[release].mutants})`,
@@ -210,14 +253,57 @@ export const strictnessTable = ({ packages }: Comparison): string =>
     ),
     ...packages.map((report: PackageReport) =>
       row(
-        report,
-        STRICTNESS_RELEASES.map((release: StrictnessRelease) =>
-          cell(
-            report.strictness[release].supported,
-            report.strictness[release].rejectionRate,
-          ),
-        ),
+        label(report),
+        STRICTNESS_RELEASES.map((release: StrictnessRelease) => {
+          const result = report.strictness[release];
+
+          return result.rejectionRate === null
+            ? NO_TYPES
+            : `${result.kindsFullyRejected} of ${
+                result.kinds
+              } kinds, ${result.rejectionRate.toFixed(1)}%`;
+        }),
       ),
+    ),
+  ].join('\n');
+
+/** The README table of one release by kind of change: rejected of tried, per package. */
+export const kindTable = (
+  { packages }: Comparison,
+  release: StrictnessRelease,
+): string =>
+  [
+    ...header('Change', packages.map(label)),
+    ...MUTATION_NAMES.filter((mutation: Mutation) =>
+      packages.some(
+        (report) => report.strictness[release].byMutation[mutation],
+      ),
+    ).map((mutation: Mutation) =>
+      row(
+        `\`${mutation}\``,
+        packages.map((report: PackageReport) => {
+          const result = report.strictness[release];
+          const kind = result.byMutation[mutation];
+
+          if (!result.supported) return NO_TYPES;
+
+          return kind ? `${kind.rejected} of ${kind.mutants}` : 'not tried';
+        }),
+      ),
+    ),
+  ].join('\n');
+
+/** The README table of npm figures. */
+export const adoptionTable = ({ packages }: Comparison): string =>
+  [
+    ...header('Package', ['Weekly downloads', 'First published']),
+    ...packages.map((report: PackageReport) =>
+      row(`\`${report.name}\``, [
+        report.adoption.weeklyDownloads === null
+          ? 'unknown'
+          : report.adoption.weeklyDownloads.toLocaleString('en-US'),
+        report.adoption.firstPublished ?? 'unknown',
+      ]),
     ),
   ].join('\n');
 

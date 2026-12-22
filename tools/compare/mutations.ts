@@ -15,6 +15,10 @@ export const MUTATIONS = {
     'A top-level element of type code with a required binding is set to a value that is not a code.',
   'array-as-object':
     'A repeating top-level element is given as a single object instead of an array.',
+  'two-choice-values':
+    'A second variant of a top-level choice element (value[x]) is added beside the one present; the specification allows one.',
+  'missing-required-choice':
+    'The only variant present of a required top-level choice element is removed.',
   'unknown-contained-resource':
     'A contained resource is added whose resourceType is not a FHIR resource.',
   'unknown-property-in-contained':
@@ -53,6 +57,42 @@ export const rulesOf = (definition: SpecDefinition): ElementRule[] =>
         element.binding?.strength === 'required',
     }));
 
+/** A top-level choice element: `value[x]` with the type codes it can take. */
+export interface ChoiceRule {
+  /** `value` for `value[x]`. */
+  base: string;
+  required: boolean;
+  types: string[];
+}
+
+export const choicesOf = (definition: SpecDefinition): ChoiceRule[] =>
+  definition.elements
+    .filter(
+      (element: SpecElement) =>
+        !element.sliceName &&
+        element.path.split('.').length === 2 &&
+        element.path.endsWith('[x]'),
+    )
+    .map((element: SpecElement) => ({
+      base: element.path.split('.')[1].slice(0, -3),
+      required: element.min >= 1,
+      types: element.types,
+    }));
+
+/** Values for the variant that `two-choice-values` adds; other types are not added. */
+const PRIMITIVE_VALUES: Record<string, unknown> = {
+  boolean: true,
+  string: 'text',
+  integer: 1,
+  decimal: 1.5,
+  dateTime: '2020-01-01',
+  date: '2020-01-01',
+  uri: 'urn:example',
+};
+
+const variant = (base: string, type: string): string =>
+  `${base}${type[0].toUpperCase()}${type.slice(1)}`;
+
 type Json = Record<string, unknown>;
 
 export interface Mutant {
@@ -67,7 +107,11 @@ const isObject = (value: unknown): value is Json =>
  * Every mutation that applies to `resource`, each on its own copy. A mutation
  * that needs an element the resource does not have is skipped.
  */
-export const mutate = (resource: Json, rules: ElementRule[]): Mutant[] => {
+export const mutate = (
+  resource: Json,
+  rules: ElementRule[],
+  choices: ChoiceRule[] = [],
+): Mutant[] => {
   const mutants: Mutant[] = [
     {
       mutation: 'unknown-property',
@@ -121,6 +165,42 @@ export const mutate = (resource: Json, rules: ElementRule[]): Mutant[] => {
         [repeating.name]: (resource[repeating.name] as unknown[])[0],
       },
     });
+  }
+
+  const single = choices
+    .map((choice: ChoiceRule) => ({
+      choice,
+      present: choice.types.filter(
+        (type: string) => variant(choice.base, type) in resource,
+      ),
+    }))
+    .filter(({ present }) => present.length === 1);
+  const second = single
+    .map(({ choice, present }) => ({
+      choice,
+      type: choice.types.find(
+        (type: string) => type !== present[0] && type in PRIMITIVE_VALUES,
+      ),
+    }))
+    .find(({ type }) => type !== undefined);
+  const requiredChoice = single.find(({ choice }) => choice.required);
+
+  if (second && second.type) {
+    mutants.push({
+      mutation: 'two-choice-values',
+      resource: {
+        ...resource,
+        [variant(second.choice.base, second.type)]:
+          PRIMITIVE_VALUES[second.type],
+      },
+    });
+  }
+
+  if (requiredChoice) {
+    const rest = { ...resource };
+
+    delete rest[variant(requiredChoice.choice.base, requiredChoice.present[0])];
+    mutants.push({ mutation: 'missing-required-choice', resource: rest });
   }
 
   if (rules.some((rule: ElementRule) => rule.name === 'contained')) {
