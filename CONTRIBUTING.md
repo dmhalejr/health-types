@@ -19,7 +19,7 @@ npm ci
 |---|---|
 | `npm run fetch` | Download HL7's definitions into `data/` (`--version R4 R5` or `all`, `--force`, `--examples`). |
 | `npm run generate -- --version R4` | Write the types of one release into `generated/R4/`. |
-| `npm run compare` | Type-check HL7's official examples against these types and other FHIR type packages, and rewrite `docs/comparison.json` (needs the data of all releases; takes about ten minutes). Copy the two tables it prints, and the date, into the README. |
+| `npm run compare` | Type-check HL7's official examples against these types and other FHIR type packages, and rewrite `docs/comparison.json` (needs the data of all releases; takes about ten minutes). Copy the four tables it prints, and the date, into the README. |
 | `npm test` | Run the test suite. |
 | `npm run type-check` | Type-check `tools/` and `test/`. |
 | `npm run lint` | ESLint and Prettier (fixes what it can). |
