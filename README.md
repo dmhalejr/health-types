@@ -276,6 +276,35 @@ export const withPlaceholder: Patient = {
 export const byPatient: Pick<SearchParameter, 'base'> = { base: ['Patient'] };
 ```
 
+## How this compares with @medplum/fhirtypes
+
+[`@medplum/fhirtypes`](https://www.npmjs.com/package/@medplum/fhirtypes) is the second most downloaded FHIR types package and is actively maintained. It is built for the [Medplum](https://www.medplum.com/) platform, and several of the differences below follow from that purpose. This reflects version 5.3.1 as measured on 2026-12-22 with the same method as above, and will go out of date as either package changes.
+
+**In short.** If you build on Medplum, use `@medplum/fhirtypes`: it describes what that server stores, and its typed references are a real convenience. If you exchange FHIR JSON with other systems, or need STU3, R4B or R5, `health-types` follows the published specification more closely.
+
+| | health-types | @medplum/fhirtypes 5.3.1 |
+|---|---|---|
+| Releases | STU3, R4, R4B, R5 | R4 |
+| Minimum TypeScript | 4.9 | 5.0 (the index uses `export type *`) |
+| Reference targets | `Reference`, not typed by target | `Reference<Patient \| Group>`: the allowed targets are part of the type |
+| `Bundle<Patient>` | Yes | Yes |
+| Helper types | `ResourceList` | `Resource`, `ResourceType`, `ExtractResource<K>`, and a union per choice element such as `ObservationValue` |
+| Primitive extensions (`_birthDate`, `_family`, …) | Modelled on every primitive | Not modelled; a literal that uses one is an error |
+| Resource union | The 146 resources of R4 | Those plus 25 Medplum resources such as `Bot` and `AccessPolicy` |
+| `Meta` and `Reference` | As in the specification | Medplum fields added: `meta.project`, `meta.author`, `meta.account`, `Reference.resource` and others |
+| `Reference.type` | `string` (a URI with an extensible binding) | A union of resource names |
+| `Money.currency` | `string` | A union of ISO 4217 codes |
+| Official R4 examples that type-check as literals of their resource type | 93.1% | 90.7% |
+
+A few R4 definitions in `@medplum/fhirtypes` differ from R4 4.0.1, in most cases because they carry elements from later FHIR releases:
+
+- `DetectedIssue.status` allows `mitigated` and not `registered`, `amended`, `corrected`, `cancelled` or `unknown`.
+- `EvidenceVariable.characteristic` has a different set of properties (for example no `definitionDataRequirement`) and is optional, where R4 requires it.
+- `ResearchStudy`, `DeviceDefinition`, `HealthcareService` and `ObservationDefinition` have additional properties.
+- Lists of resource names, such as `SearchParameter.base`, include the Medplum resources and leave out `Resource` and `DomainResource`.
+
+Required fields otherwise agree: the one above is the only difference found. Most of the gap in the examples comes from primitive extensions.
+
 ## Where it comes from
 
 The types are generated from the definitions HL7 publishes for each release at `https://hl7.org/fhir/<release>/definitions.json.zip`: the JSON Schema, the structure definitions of every resource and datatype, and the value sets. The generator is in this repository (`tools/`) and is not part of the package. [CONTRIBUTING](CONTRIBUTING.md) explains how to run it and [docs/architecture.md](docs/architecture.md) how it works.
