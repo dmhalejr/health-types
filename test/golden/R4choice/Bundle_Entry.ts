@@ -3,7 +3,7 @@ import type { Extension } from './Extension';
 import type { ResourceList } from './ResourceList';
 
 /** A container for a collection of resources. */
-export interface Bundle_Entry {
+export interface Bundle_Entry<T extends ResourceList = ResourceList> {
   /** Unique id for the element within a resource (for internal references). This may be any string value that does not contain spaces. */
   id?: string;
 
@@ -28,5 +28,5 @@ export interface Bundle_Entry {
   _fullUrl?: Element;
 
   /** The Resource for the entry. The purpose/meaning of the resource is determined by the Bundle.type. */
-  resource?: ResourceList;
+  resource?: T;
 }

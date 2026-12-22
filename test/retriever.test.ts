@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'fs';
 import { join } from 'path';
-import { strToU8, unzipSync, zipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   extractDefinitions,
@@ -87,6 +87,21 @@ describe('extractDefinitions', () => {
   it('does not pick up files that are not on the kept list', () => {
     expect(Object.keys(extractDefinitions(buildZip()).files)).not.toContain(
       'conceptmaps.json',
+    );
+  });
+
+  it('keeps an optional file only when the archive has it', () => {
+    const zip = zipSync({
+      ...KEPT,
+      'v3-codesystems.json': text('{"v3":true}'),
+      'fhir.schema.json.zip': zipSync({ 'fhir.schema.json': text('{}') }),
+    });
+
+    expect(
+      strFromU8(extractDefinitions(zip).files['v3-codesystems.json']),
+    ).toBe('{"v3":true}');
+    expect(Object.keys(extractDefinitions(buildZip()).files)).not.toContain(
+      'v3-codesystems.json',
     );
   });
 

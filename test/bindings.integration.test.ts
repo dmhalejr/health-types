@@ -22,8 +22,8 @@ const EXPECTED: Record<
   FhirVersion,
   { derived: number; skipped: number; bothWithSchema: number }
 > = {
-  STU3: { derived: 294, skipped: 10, bothWithSchema: 223 },
-  R4: { derived: 338, skipped: 14, bothWithSchema: 245 },
+  STU3: { derived: 295, skipped: 9, bothWithSchema: 223 },
+  R4: { derived: 339, skipped: 13, bothWithSchema: 245 },
   R4B: { derived: 354, skipped: 14, bothWithSchema: 26 },
   R5: { derived: 386, skipped: 177, bothWithSchema: 26 },
 };

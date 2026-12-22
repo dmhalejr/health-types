@@ -21,6 +21,7 @@ export const collectRefs = (model: DefinitionModel): string[] =>
   [
     ...new Set([
       ...(model.unionOf ?? []),
+      ...(model.typeParameter ? [model.typeParameter.bound] : []),
       ...model.properties.flatMap((property) => typeRefs(property.type)),
     ]),
   ]

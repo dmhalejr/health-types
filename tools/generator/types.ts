@@ -8,6 +8,11 @@ export interface DefinitionModel {
    * names of the member types. Such a definition has no properties.
    */
   unionOf?: string[];
+  /**
+   * Makes the interface generic: `Bundle<T extends ResourceList = ResourceList>`.
+   * The default keeps the plain name meaning what it meant without the parameter.
+   */
+  typeParameter?: { name: string; bound: string };
 }
 
 export interface PropertyModel {
@@ -26,4 +31,11 @@ export type TypeModel =
   | { kind: 'array'; item: TypeModel; nullableItems?: boolean }
   | { kind: 'object'; properties: PropertyModel[] }
   /** Reference to another generated type, by definition name. */
-  | { kind: 'ref'; name: string };
+  | {
+      kind: 'ref';
+      name: string;
+      /** Written as this type parameter of the owning interface instead of the name. */
+      asParameter?: string;
+      /** Passed on to the referenced generic type: `Bundle_Entry<T>`. */
+      typeArgument?: string;
+    };

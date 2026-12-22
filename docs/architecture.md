@@ -6,7 +6,7 @@ The package is produced from four files that HL7 publishes for each FHIR release
 |---|---|---|
 | `fhir.schema.json` | JSON Schema of every resource and datatype | The shape of each type: property names, types, nesting |
 | `profiles-resources.json`, `profiles-types.json` | The structure definition of every resource and datatype, with each element's cardinality, types and binding | Which fields are required, which properties exist, which fields are coded |
-| `valuesets.json` | Value sets and code systems | The allowed codes of a coded field |
+| `valuesets.json`, and `v3-codesystems.json` where the archive has it (STU3, R4) | Value sets and code systems | The allowed codes of a coded field |
 
 The schema alone is looser than the specification in several ways (see [schema-notes.md](schema-notes.md)), so the generator starts from the schema and corrects it with the specification's own data.
 

@@ -70,6 +70,7 @@ So the property sets are right and nothing is over-required, but about two third
 - Properties redefined along a chain: `id`, `_id`, `extension`; the more derived definition wins.
 - `resourceType` is `{"type":"string","enum":["Patient"]}`, listed in the resource's own `required`.
 - Quirk: in this schema `Resource` itself inherits `Element`, so a resource that derives directly from `Resource` also gets Element's `extension`.
+- Quirk: `ResourceList` lists the abstract `Resource` and `DomainResource` and names `Parameters` twice, and `Parameters` has no `resourceType` property. A union member without the discriminator stops TypeScript from narrowing on `resourceType`, so the generator drops members that other definitions inherit from, lists each member once, and gives a concrete member the `resourceType` the schema left out (found 2026-12-22).
 - Ten properties carry `enum` and `items` on the same node (for example `Timing_Repeat.when`): an array whose items are constrained, not a single enum value.
 - Types: `string` 1424, `boolean` 135, `number` 195, `array` 1071; the rest are `$ref`.
 
@@ -118,6 +119,8 @@ Side effect for the other tests: R4 and R4B output is not unaffected by T10e, be
 | ...of which the derived list is identical to the schema's | 223 | 245 | 26 | 26 |
 
 The derived lists therefore reproduce every enum HL7's own schemas inline (agreement bar was 95%; the result is 100%), and add 71 (STU3), 93 (R4), 328 (R4B) and 360 (R5) fields the schema leaves as `string`.
+
+**Update 2026-12-22.** STU3 and R4 also ship `v3-codesystems.json` (HL7's v3 code systems and value sets) in the same archive; R4B and R5 do not. Reading it resolves the one binding that pointed into it, `Composition.confidentiality` (`U`, `L`, `M`, `N`, `R`, `V`), and changes no other field. The counts become 295 resolved and 9 `string` for STU3, 339 and 13 for R4, and the added fields 72 and 94. The codes are HL7's own, so the third-party notices are unchanged.
 
 Why fields stay `string`:
 - **R5, 162 fields:** `language` on every resource is bound to `urn:ietf:bcp:47` (all languages), an external code system.

@@ -3,7 +3,7 @@
 TypeScript types for the HL7® FHIR® standard, generated from HL7's own definitions. Four releases: **STU3**, **R4**, **R4B** and **R5**.
 
 - **Types only.** No runtime code, no dependencies; install it as a dev dependency.
-- **One file per type**, imported by name. There is no index to pull in, so you load only what you use.
+- **One file per type**, imported by name, and one release at a time: importing from `R4` never loads STU3, R4B or R5. A datatype such as `HumanName` loads only the few files it needs; any resource loads its whole release, because `contained` can hold every other resource.
 - **Documented.** Every property carries the description from the specification as JSDoc.
 - **Faithful to the specification, not just to its JSON Schema.** Required fields, coded values and the set of properties come from the structure definitions and value sets that HL7 publishes next to the schema (see [What the types say](#what-the-types-say)).
 
@@ -55,7 +55,7 @@ const patient: Patient = {
 export const upgraded: PatientR5 = { resourceType: 'Patient', gender: 'male' };
 ```
 
-**Naming.** Resources and datatypes keep their FHIR names (`Patient`, `HumanName`, `CodeableConcept`). A backbone element is named after its parent, as in HL7's schema: `Patient_Contact`, `Bundle_Entry`. Where two backbone elements of one resource would collide, HL7 adds a number (`ClaimResponse_Detail1`). `ResourceList` is the union of every resource; it types `contained`, `Bundle.entry.resource` and `Parameters.parameter.resource`.
+**Naming.** Resources and datatypes keep their FHIR names (`Patient`, `HumanName`, `CodeableConcept`). A backbone element is named after its parent, as in HL7's schema: `Patient_Contact`, `Bundle_Entry`. Where two backbone elements of one resource would collide, HL7 adds a number (`ClaimResponse_Detail1`). `ResourceList` is the union of every resource; it types `contained`, `Bundle.entry.resource` and `Parameters.parameter.resource`. `Bundle<T>` and `Bundle_Entry<T>` narrow the entries to the resources you name (`Bundle<Patient>`, `Bundle<Patient | Observation>`); plain `Bundle` allows any resource. In STU3, HL7's schema also lists the abstract `Resource` and `DomainResource` there and leaves `resourceType` off `Parameters`; the types correct both, so the union narrows in every release.
 
 ```ts
 import type { Bundle } from 'health-types/R4/Bundle';
@@ -69,6 +69,10 @@ export const bundle: Bundle = {
   type: 'collection',
   entry: [{ resource: patient }],
 };
+
+// A bundle of one kind of resource: name it, and the entries need no narrowing.
+export const birthDates = (found: Bundle<Patient>): (string | undefined)[] =>
+  (found.entry ?? []).map((entry) => entry.resource?.birthDate);
 
 // `resourceType` tells the members of the union apart, so TypeScript narrows them.
 export const describe = (resource: ResourceList): string => {

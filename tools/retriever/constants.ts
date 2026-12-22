@@ -22,5 +22,12 @@ export const KEPT_FILES = [
   'valuesets.json',
 ] as const;
 
+/**
+ * Kept when the archive has it. STU3 and R4 ship HL7's v3 code systems and
+ * value sets here; a few required bindings (`Composition.confidentiality`)
+ * point into it. Later releases moved that terminology out of the archive.
+ */
+export const OPTIONAL_FILES = ['v3-codesystems.json'] as const;
+
 /** Directory, under `<dataDir>/<version>/`, that receives the extracted schema. */
 export const SCHEMA_DIR = 'fhir.schema.json';

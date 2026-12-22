@@ -26,6 +26,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 | D20 | Continuous integration | Decided |
 | D21 | Versioning and releases | Decided |
 | D22 | Publishing from GitHub Actions | Decided |
+| D23 | `Bundle<T>` and `Bundle_Entry<T>` take the entry's resource type | Proposed: implemented, awaiting the maintainer's confirmation |
 
 ## D1. Squash the repository history (2026-10-31)
 
@@ -66,7 +67,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 ## D8. One file per type, no index, shared types imported (2026-10-31)
 
 **Decided.** `health-types/R4/Patient` is one file; shared datatypes such as `Identifier` are their own files that others `import type`.
-**Why.** "Barrel files seem to be out of style"; consumers load only what they use. Importing instead of inlining is also what removes the truncation (D4): `import type` allows mutually recursive types (`Reference` and `Identifier`).
+**Why.** "Barrel files seem to be out of style"; a consumer loads one release, never all four. Measured 2026-12-22: a datatype loads only the files it needs, but any resource loads its whole release (718 files for R4 `Patient`), because `contained` is typed as `ResourceList`. Importing instead of inlining is also what removes the truncation (D4): `import type` allows mutually recursive types (`Reference` and `Identifier`).
 **Replaced.** The prototype inlined every referenced type into one nested interface per resource (35 KB for `Practitioner`; 5.1 KB now, with the shared types imported).
 
 ## D9. The package contains only type declarations (2026-10-31)
@@ -89,6 +90,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 
 **Decided.** A `code` field with a `required` binding becomes a union of its codes when they can be listed from the release's own `valuesets.json` (at most 400); everything else stays `string`. A schema `enum` wins when present.
 **Why.** R4's schema inlines a union for 179 of its 265 required-binding code fields, R4B and R5's for none, so the same field would differ between releases. The derived lists reproduce every enum the schemas inline (STU3 223 of 223, R4 245 of 245) and add 71, 93, 328 and 360 fields.
+**Extended 2026-12-22.** STU3 and R4 also read `v3-codesystems.json` from the same archive when it is there, which turns `Composition.confidentiality` into a union (STU3 72 added fields, R4 94). R4B's archive does not ship that value set, so the field stays `string` there.
 **Cap.** First 200. The longest finite lists have 203 to 346 codes and R4's own schema inlines the 346-code `ImplementationGuide.license`, so a lower cap would make R4 stricter than R4B and R5.
 **Replaced.** "Generate `string` for `code` in R4B and R5, faithful to each schema".
 
@@ -145,3 +147,9 @@ The decisions that shaped the project, in the order they were made, with the rea
 **Decided.** Pushing a `vX.Y.Z` tag runs `release.yml`: it checks the tag against `package.json`, runs the full checks on HL7's data, publishes to npm with provenance and creates the GitHub release with the tarball. Authentication is npm trusted publishing (OpenID Connect): the workflow signs in with its own identity, so the repository holds no npm token and no one-time codes are needed.
 **Why.** The first release was published by hand and went through npm's staged-publishing approval and a login in the browser. Publishing from a tag makes every release repeatable, checked and traceable to a commit, and the package page shows where it was built.
 **Needs.** A one-time setting on npmjs.com (see CONTRIBUTING). Until it is set, a tag push fails at the publish step, after the checks, and nothing is published. The examples gate is a separate workflow on the same tag and does not block publishing; read it before announcing a release.
+
+## D23. `Bundle<T>` and `Bundle_Entry<T>` take the entry's resource type (2026-12-22)
+
+**Proposed.** `Bundle` and `Bundle_Entry` have one type parameter, `T extends ResourceList = ResourceList`, used for `Bundle_Entry.resource`. A search for patients is a `Bundle<Patient>` and its entries need no narrowing; the plain names mean what they meant before, so no existing code changes.
+**Why.** A comparison with `@types/fhir` (0.0.44) showed this as the one typing feature it had that these types lacked. Its default is a base `Resource` whose `resourceType` is any string, which accepts unknown resource types and cannot be narrowed; the default here stays the full union.
+**Not done.** `contained` and `Parameters.parameter.resource` stay `ResourceList`: a parameter there would have to be added to every resource.

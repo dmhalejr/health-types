@@ -1,5 +1,6 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { OPTIONAL_FILES } from '../retriever/constants';
 import { PropertyModel, TypeModel } from './types';
 
 /** One element of a StructureDefinition snapshot, reduced to what we use. */
@@ -102,9 +103,15 @@ export const loadSpec = (dataDir: string, version: string): Spec => ({
   ].flatMap((file: string) =>
     readStructureDefinitions(readJson(join(dataDir, version, file))),
   ),
-  terminology: readJson(join(dataDir, version, 'valuesets.json')).entry.map(
-    (entry: { resource: unknown }) => entry.resource,
-  ),
+  // The optional file is there only for releases whose archive ships it.
+  terminology: ['valuesets.json', ...OPTIONAL_FILES]
+    .map((file: string) => join(dataDir, version, file))
+    .filter((path: string, index: number) => index === 0 || existsSync(path))
+    .flatMap((path: string) =>
+      readJson(path).entry.map(
+        (entry: { resource: unknown }) => entry.resource,
+      ),
+    ),
 });
 
 /** Properties of a generated definition; the walker never builds names itself. */

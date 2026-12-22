@@ -41,7 +41,10 @@ const renderType = (type: TypeModel, indent: string, width: number): string => {
     case 'primitive':
       return type.name;
     case 'ref':
-      return type.name;
+      return (
+        type.asParameter ??
+        (type.typeArgument ? `${type.name}<${type.typeArgument}>` : type.name)
+      );
     case 'literal':
       return type.values.map(quote).join(' | ');
     case 'array': {
@@ -154,7 +157,11 @@ const renderBody = (model: DefinitionModel, width: number): string[] =>
         ),
       ]
     : [
-        `export interface ${model.name} {`,
+        `export interface ${model.name}${
+          model.typeParameter
+            ? `<${model.typeParameter.name} extends ${model.typeParameter.bound} = ${model.typeParameter.bound}>`
+            : ''
+        } {`,
         renderProperties(model.properties, INDENT, width),
         '}',
       ];
