@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org/); until 1.0 every release bumps the patch number (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
 
-## Unreleased
+## 0.1.6 (2026-12-22)
 
 The comparison also measures R4 clinical data from outside HL7's examples (US Core 8.0.1, International Patient Summary 2.0.1 and Synthea records, each pinned by checksum), and `npm run compare:cost` measures what each package costs the compiler (`docs/compile-cost.json`).
 
