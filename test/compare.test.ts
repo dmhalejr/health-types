@@ -130,7 +130,7 @@ describe('comparison report', () => {
     expect(strictnessTable(comparison).split('\n')).toEqual([
       '| Package | STU3 (4) | R4 (4) | R4B (4) | R5 (4) |',
       '|---|---|---|---|---|',
-      '| `health-types` 1.0.0 | n/a (no types) | 1 of 2 kinds, 75.0% | 1 of 2 kinds, 75.0% | 1 of 2 kinds, 75.0% |',
+      '| `health-types` 1.0.0 | n/a (no types) | 1 of 2 kinds | 1 of 2 kinds | 1 of 2 kinds |',
     ]);
     expect(kindTable(comparison, 'R4').split('\n')).toEqual([
       '| Change | `health-types` 1.0.0 |',
@@ -538,6 +538,9 @@ describe('names from @types/fhir', () => {
     );
     STRICTNESS_RELEASES.forEach((release) => {
       expect(map.releases[release].onlyHere).toEqual([]);
+      Object.values(map.releases[release].onlyThere).forEach((note) =>
+        expect(note).not.toBe(''),
+      );
       expect(map.releases[release].renamed).toMatchObject({
         FhirResource: 'ResourceList',
         PatientContact: 'Patient_Contact',
@@ -571,8 +574,26 @@ describe('compile cost', () => {
     expect(median([4, 1, 3, 2])).toBe(2.5);
   });
 
-  it('is the table the README shows', () => {
+  it('is behind the figures the README gives', () => {
+    const cost = JSON.parse(
+      readFileSync(join(root, 'docs', 'compile-cost.json'), 'utf-8'),
+    );
+    const over = (name: string): number =>
+      cost.packages.find((pkg: { name: string }) => pkg.name === name)
+        .scenarios['one-resource'].milliseconds -
+      cost.baseline['one-resource'].milliseconds;
+
     expect(readFileSync(join(root, 'README.md'), 'utf-8')).toContain(
+      `| Compile cost over no FHIR types, one file | ${over(
+        'health-types',
+      )} ms | ${over('@types/fhir')} ms | ${over('@medplum/fhirtypes')} ms |`,
+    );
+  });
+
+  it('is the cost table the comparison shows', () => {
+    expect(
+      readFileSync(join(root, 'docs', 'comparison.md'), 'utf-8'),
+    ).toContain(
       costTable(
         JSON.parse(
           readFileSync(join(root, 'docs', 'compile-cost.json'), 'utf-8'),
@@ -688,8 +709,14 @@ describe.skipIf(!existsSync(dataFile))('docs/comparison.json', () => {
     });
   });
 
-  it('is the tables the README shows', () => {
-    const readme = readFileSync(join(root, 'README.md'), 'utf-8');
+  it('is the adoption table the README shows', () => {
+    expect(readFileSync(join(root, 'README.md'), 'utf-8')).toContain(
+      adoptionTable(comparison),
+    );
+  });
+
+  it('is the tables the comparison shows', () => {
+    const readme = readFileSync(join(root, 'docs', 'comparison.md'), 'utf-8');
 
     expect(readme).toContain(markdownTable(comparison));
     expect(readme).toContain(strictnessTable(comparison));

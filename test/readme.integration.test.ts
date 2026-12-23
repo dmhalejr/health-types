@@ -16,10 +16,13 @@ const haveData = FHIR_VERSIONS.every((v) =>
   existsSync(schemaPath(join(root, 'data'), v)),
 );
 
-/** The fenced ```ts blocks of the README, in order. */
-const blocks = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map(
-  (match) => match[1],
-);
+/** The fenced ```ts blocks of the README and of the comparison it links to, in order. */
+const blocks = [
+  ...`${readme}\n${readFileSync(
+    join(root, 'docs', 'comparison.md'),
+    'utf-8',
+  )}`.matchAll(/```ts\n([\s\S]*?)```/g),
+].map((match) => match[1]);
 
 describe('README', () => {
   it('has runnable examples for the main ideas', () => {

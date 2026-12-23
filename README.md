@@ -6,7 +6,7 @@ TypeScript types for the HL7® FHIR® standard, generated from HL7's own definit
 - **One file per type**, imported by name, and one release at a time: importing from `R4` never loads STU3, R4B or R5. A datatype such as `HumanName` loads only the few files it needs; any resource loads its whole release, because `contained` can hold every other resource.
 - **Documented.** Every property carries the description from the specification as JSDoc.
 - **Faithful to the specification, not just to its JSON Schema.** Required fields, coded values and the set of properties come from the structure definitions and value sets that HL7 publishes next to the schema (see [What the types say](#what-the-types-say)).
-- **Measured.** How these types and other FHIR type packages do on HL7's official examples, and on invalid resources, is in [docs/comparison.json](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.json), with a [summary below](#measured-against-other-packages); `npm run compare` reproduces it.
+- **Measured.** These types and two other FHIR type packages were checked against HL7's official examples, clinical data and invalid resources: see [Which package?](#which-package) and [docs/comparison.md](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.md).
 
 ```ts
 import type { Observation } from 'health-types/R4/Observation';
@@ -163,11 +163,15 @@ Every example resource that HL7 publishes was type-checked, as an object literal
 
 No example is rejected because of a wrong code, a missing property or any other defect of the types. Measured 2026-11-01; [docs/schema-notes.md](docs/schema-notes.md) has the method and the rest of the numbers.
 
-## Measured against other packages
+## Which package?
 
-Two measures, for this package and the two most downloaded FHIR type packages on npm. Measured on 2026-12-22 with TypeScript 5.9.3. Both use object literals typed as their resource type and compiled with strict TypeScript. This is our own measurement of our own package, so the harness and the data are in the repository to be checked, and a public workflow repeats it every week.
+This package and the two most downloaded FHIR type packages on npm. Which one fits depends on what you already have:
 
-First, how widely each package is used, from npm on the day of the run. This is the largest difference between them.
+- **You build on Medplum:** use [`@medplum/fhirtypes`](https://www.npmjs.com/package/@medplum/fhirtypes). It describes what that server stores, and it has typed references.
+- **You already use [`@types/fhir`](https://www.npmjs.com/package/@types/fhir), or libraries written against it:** stay. Almost every nested type has a different name here, and how the two sets of types convert to each other has not been measured.
+- **A new project that builds resources with contained resources or primitive extensions, or that needs R4B or R5:** this package fits best. On R5, `@types/fhir` 0.0.44 accepted 85.0% of HL7's official examples and this package 99.9%; 67 of the difference are lists of resource names that are out of date there, which we reported.
+
+`@types/fhir` and `@medplum/fhirtypes` are used far more widely than this package, which was first published in November 2026 (npm, measured 2026-12-22; the figures move from week to week):
 
 | Package | Weekly downloads | First published |
 |---|---|---|
@@ -175,159 +179,21 @@ First, how widely each package is used, from npm on the day of the run. This is 
 | `@types/fhir` | 715,115 | 2016-05-17 |
 | `@medplum/fhirtypes` | 493,815 | 2021-12-19 |
 
-**Official examples accepted.** The share of HL7's official examples that compile, per FHIR release (number of examples in brackets). "n/a (no types)" means the package does not cover the release, so nothing was measured: `health-types` does not cover DSTU2, and `@medplum/fhirtypes` is R4 only by design.
+How the three differ on R4, the release all of them cover:
 
-| Package | DSTU2 (2677) | STU3 (1664) | R4 (2911) | R4B (3022) | R5 (2824) |
-|---|---|---|---|---|---|
-| `health-types` 0.1.5 | n/a (no types) | 89.5% | 93.1% | 99.2% | 99.9% |
-| `@types/fhir` 0.0.44 | 78.6% | 89.5% | 87.0% | 89.0% | 85.0% |
-| `@medplum/fhirtypes` 5.3.1 | n/a (no types) | n/a (no types) | 90.7% | n/a (no types) | n/a (no types) |
-
-**Invalid resources rejected.** Valid examples changed in up to nine ways that each break a rule of the specification, and how many of those the types reject (number of invalid resources in brackets). Without this, the first table would reward loose types: a type that accepts anything accepts every example. A kind counts when every instance of it is rejected.
-
-| Package | STU3 (112) | R4 (1421) | R4B (1467) | R5 (1624) |
-|---|---|---|---|---|
-| `health-types` 0.1.5 | 7 of 8 kinds, 98.2% | 6 of 9 kinds, 97.4% | 6 of 9 kinds, 97.5% | 6 of 9 kinds, 98.1% |
-| `@types/fhir` 0.0.44 | 5 of 8 kinds, 69.6% | 5 of 9 kinds, 82.5% | 5 of 9 kinds, 82.8% | 5 of 9 kinds, 83.2% |
-| `@medplum/fhirtypes` 5.3.1 | n/a (no types) | 6 of 9 kinds, 97.4% | n/a (no types) | n/a (no types) |
-
-The percentages count instances, so one kind of change lowers them once per sampled resource. R4, the release all three cover, by kind of change (rejected of tried):
-
-| Change | `health-types` 0.1.5 | `@types/fhir` 0.0.44 | `@medplum/fhirtypes` 5.3.1 |
+| | health-types | @types/fhir 0.0.44 | @medplum/fhirtypes 5.3.1 |
 |---|---|---|---|
-| `unknown-property` | 215 of 215 | 215 of 215 | 215 of 215 |
-| `wrong-primitive-type` | 215 of 215 | 215 of 215 | 215 of 215 |
-| `missing-required` | 179 of 179 | 179 of 179 | 179 of 179 |
-| `invalid-code` | 166 of 168 | 166 of 168 | 166 of 168 |
-| `array-as-object` | 187 of 187 | 187 of 187 | 187 of 187 |
-| `two-choice-values` | 0 of 19 | 0 of 19 | 0 of 19 |
-| `missing-required-choice` | 0 of 16 | 0 of 16 | 0 of 16 |
-| `unknown-contained-resource` | 211 of 211 | 0 of 211 | 211 of 211 |
-| `unknown-property-in-contained` | 211 of 211 | 211 of 211 | 211 of 211 |
+| Releases | STU3, R4, R4B, R5 | DSTU2, STU3, R4, R4B, R5 | R4 |
+| A contained resource | Checked as its own resource type | A base `Resource`: its own properties are errors in a literal, and any `resourceType` is accepted | Checked as its own resource type |
+| Entries of a plain `Bundle` | Narrow on `resourceType` | A base `Resource`; `Bundle<FhirResource>` narrows | Narrow on `resourceType` |
+| Primitive extensions (`_birthDate`) | Yes | Yes | No |
+| Typed references (`Reference<Patient>`) | No | No | Yes |
+| Fields outside the specification | None | None | Medplum's own (`meta.project`, …) |
+| Compile cost over no FHIR types, one file | 115 ms | 46 ms | 95 ms |
 
-**Clinical data.** HL7's examples are mostly conformance resources, so the same two measures were taken on R4 clinical data from elsewhere: the examples of two implementation guides, and resources from 15 synthetic patient records (number of resources in brackets). Counts, because the sets are small.
+On strictness the three are close: on R4 they reject the same deliberately invalid resources, except that `@types/fhir` accepts a contained resource with an unknown `resourceType`, and none of them catches two `value[x]` at once. Each also has things the table leaves out, such as the base `Resource` interface and `fhir4.` namespaces of `@types/fhir`.
 
-| Package | US Core 8.0.1 (228) | International Patient Summary 2.0.1 (44) | Synthea sample data, November 2021 (326) |
-|---|---|---|---|
-| `health-types` 0.1.5 | 228 of 228 accepted; 7 of 9 kinds, 310 of 320 rejected | 44 of 44 accepted; 7 of 9 kinds, 111 of 117 rejected | 326 of 326 accepted; 7 of 9 kinds, 241 of 257 rejected |
-| `@types/fhir` 0.0.44 | 221 of 228 accepted; 6 of 9 kinds, 261 of 320 rejected | 39 of 44 accepted; 6 of 9 kinds, 92 of 117 rejected | 306 of 326 accepted; 6 of 9 kinds, 203 of 257 rejected |
-| `@medplum/fhirtypes` 5.3.1 | 226 of 228 accepted; 7 of 9 kinds, 310 of 320 rejected | 33 of 44 accepted; 7 of 9 kinds, 111 of 117 rejected | 326 of 326 accepted; 7 of 9 kinds, 241 of 257 rejected |
-
-**Compile cost.** What it costs the compiler to check the same R4 code against each package: one file that uses `Patient`, and 224 US Core examples as 224 files. The first row is the same files with no FHIR types, which every other row includes. Median of five runs with the fastest and slowest, on one machine (Apple M4): compare the rows with each other, not with your own machine.
-
-| Package | `one-resource` | `us-core-examples` | Loaded |
-|---|---|---|---|
-| No FHIR types | 156 ms (153–161), 64 MB | 268 ms (263–284), 106 MB | |
-| `health-types` | 271 ms (267–279), 95 MB | 413 ms (411–416), 124 MB | 660 file(s), 46,361 lines |
-| `@types/fhir` | 202 ms (200–203), 85 MB | 355 ms (352–357), 115 MB | 1 file(s), 35,029 lines |
-| `@medplum/fhirtypes` | 251 ms (250–253), 89 MB | 393 ms (392–398), 119 MB | 220 file(s), 79,791 lines |
-
-How to read them:
-
-- **On R4 the three packages differ in one kind.** `@types/fhir` types `contained` as a base `Resource`, so a contained resource with an unknown `resourceType` is accepted. `@medplum/fhirtypes` and this package reject the same invalid resources. On STU3, `@types/fhir` also accepts the invalid codes (0 of 16).
-- **No package catches the two choice rules.** Two `value[x]` variants at once and a missing required choice are accepted by all three, including this one (see [Limitations](#limitations)). Two of the 168 invalid codes are also accepted by all three.
-- **The same typing explains the examples gap to `@types/fhir`.** Of its 294 R4 examples rejected for an undeclared property, 293 have that property inside a contained resource or a Bundle entry, which a plain `Bundle` also types as a base `Resource`. The same holds for all 32 clinical resources it rejects. It is not missing those properties on the real types, and `Bundle<FhirResource>` narrows entries. Data parsed at run time and cast is not checked this way at all.
-- **Where `@medplum/fhirtypes` differs.** Its rejected clinical resources (13) and 61 of its rejected R4 examples use primitive extensions (`_birthDate`), which it leaves out by design. It has typed references (`Reference<Patient>`), which this package does not.
-- **The clinical data is small and R4 only.** 598 resources. The implementation guide examples are written by hand to be valid, and the Synthea records are generated from one template per resource type, so the 326 resources are closer to 20 shapes. None of it comes from a production system. The 20 Synthea resources `@types/fhir` rejects are all `ExplanationOfBenefit`, the only type there with a contained resource.
-- **This package costs the compiler the most.** Over the row with no FHIR types, it adds about 115 ms for a single file, against 46 ms for `@types/fhir` and 95 ms for `@medplum/fhirtypes`; for the 224 files it adds about 145 ms, against 87 and 125. It loads the whole release for any resource. Both scenarios are object literals; code that narrows or passes around `ResourceList`, large Bundles and editor responsiveness are not measured. With `types` left at its default, TypeScript 5.9 also loads every release of `@types/fhir` into every project that has it installed; that is not in the table.
-- **A rejected example is not always a fault of the types.** 198 R4 examples and 174 STU3 examples omit a field the specification requires, and are rejected by every package.
-- **The official examples are mostly conformance resources.** In R4, 63% are `ValueSet`, `StructureDefinition` or `CodeSystem`. HL7's STU3 download has no clinical resources at all (10 resource types), so the STU3 columns say little about `Patient` or `Observation`.
-- **What is not measured.** Data parsed at run time, nested elements (every change is at the top level or in an added contained resource), data from production systems, and how the types work with libraries written against `@types/fhir`.
-- **Checked in public.** The [Comparison workflow](https://github.com/dmhalejr/health-types/actions/workflows/compare.yml) re-runs the measurement on GitHub's machines every week. Each run shows the tables it measured, attaches the full result, and fails if any count or rate differs from the committed data. Compile cost is not part of that check, because times differ between machines.
-- **Reproduce it.** The harness is in [tools/compare](https://github.com/dmhalejr/health-types/blob/master/tools/compare); in a clone, `npm run fetch -- --version all` then `npm run compare` (and `npm run compare:cost`). The other packages are pinned in [packages.ts](https://github.com/dmhalejr/health-types/blob/master/tools/compare/packages.ts) and the clinical data by checksum in [corpora.ts](https://github.com/dmhalejr/health-types/blob/master/tools/compare/corpora.ts); the numbers hold for those versions only. The `health-types` row is this repository as built at the time of the run.
-- **The data.** [docs/comparison.json](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.json) has the counts, each package's rejections by reason and by kind of change, a glossary of both, the mix of examples, and the method. [docs/compile-cost.json](https://github.com/dmhalejr/health-types/blob/master/docs/compile-cost.json) has the compile cost.
-
-## How this compares with @types/fhir
-
-[`@types/fhir`](https://www.npmjs.com/package/@types/fhir) from DefinitelyTyped is the established FHIR types package, maintained by volunteers and used far more widely than this one. Both are generated from HL7's definitions and agree on most things, including which fields are required. This section describes where they differ, for anyone deciding which fits a project. It reflects `@types/fhir` 0.0.44 as measured on 2026-12-22 and will go out of date as either package changes.
-
-**In short.** `health-types` aims to accept exactly what the FHIR specification accepts, for STU3, R4, R4B and R5. `@types/fhir` also covers DSTU2 and offers base `Resource` and `DomainResource` interfaces in every release. Either is a reasonable choice.
-
-Differences in design:
-
-| | health-types | @types/fhir 0.0.44 |
-|---|---|---|
-| Releases | STU3, R4, R4B, R5 | DSTU2, STU3, R4, R4B, R5 |
-| `contained` and the entries of a plain `Bundle` | The union of every resource, so `resourceType` narrows and an unknown one is an error | A base `Resource` with `resourceType: string`, which is more permissive; `Bundle<FhirResource>` gives narrowing |
-| `Bundle<Patient>` | Yes | Yes |
-| Base `Resource` and `DomainResource` interfaces | STU3 only; `ResourceList` otherwise | All releases |
-| Optional properties | `name?: T` | `name?: T \| undefined`, which also allows an explicit `undefined` under `exactOptionalPropertyTypes` |
-| STU3 coded fields with a required binding | Unions of their codes | `string` |
-| Layout | One file per type; a project loads the release it imports | One file per release; all are loaded where `@types` packages are included automatically |
-
-Places where the two disagreed about the specification when measured. These are the kind of thing generated types get wrong on either side, each has been reported to DefinitelyTyped, and they may since have been fixed:
-
-- R5 `SearchParameter.base` and `target`, `OperationDefinition.resource` and `GraphDefinition.node.type` did not list current resource names such as `Patient` in `@types/fhir`. ([reported](https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/76330))
-- R5 `DeviceMetric.color` was a union of colour names in `@types/fhir`; the value set also allows RGB codes, so it is `string` here. ([reported](https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/76331))
-- About 60 repeating STU3 references, such as `AdverseEvent.subjectMedicalHistory`, also accepted a single object in `@types/fhir`. ([reported](https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/76332))
-- `_name` arrays did not accept the `null` placeholders FHIR JSON uses (`_given: [null, {…}]`) in `@types/fhir`. ([reported](https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/76333))
-- `@types/fhir` had `_id` on elements in R4, R4B and R5, where `id` cannot carry extensions. ([reported](https://github.com/DefinitelyTyped/DefinitelyTyped/discussions/76334))
-
-HL7's official examples, type-checked as literals of their resource type, passed at 93.1% (R4), 99.2% (R4B) and 99.9% (R5) here and at 87.0%, 89.0% and 85.0% with `@types/fhir`. Most of that gap is the second row of the table: a literal placed where a base `Resource` is expected may not have the properties of its real type. Data parsed at run time is not checked that way.
-
-What the first row and two of the list items look like in use:
-
-```ts
-import type { Bundle } from 'health-types/R4/Bundle';
-import type { Patient } from 'health-types/R4/Patient';
-import type { SearchParameter } from 'health-types/R5/SearchParameter';
-
-// Entries narrow on `resourceType` without a cast.
-export const firstBirthDate = (bundle: Bundle): string | undefined => {
-  const resource = bundle.entry?.[0]?.resource;
-
-  return resource?.resourceType === 'Patient' ? resource.birthDate : undefined;
-};
-
-export const unknownResource: Bundle = {
-  resourceType: 'Bundle',
-  type: 'collection',
-  // @ts-expect-error 'NotAThing' is not a FHIR resource
-  entry: [{ resource: { resourceType: 'NotAThing' } }],
-};
-
-// A placeholder beside a value that has no extension is valid FHIR JSON.
-export const withPlaceholder: Patient = {
-  resourceType: 'Patient',
-  name: [{ given: ['Peter', 'James'], _given: [null, { id: 'a' }] }],
-};
-
-// R5 resource names.
-export const byPatient: Pick<SearchParameter, 'base'> = { base: ['Patient'] };
-```
-
-### Moving from @types/fhir
-
-Resources and datatypes have the same names in both packages. Nested types do not: `@types/fhir` spells out the whole path (`ClaimItemDetailSubDetail`), and this package uses the resource and the last step (`Claim_SubDetail`), so no rule of spelling converts one to the other. [docs/migrating-from-types-fhir.md](https://github.com/dmhalejr/health-types/blob/master/docs/migrating-from-types-fhir.md) explains the differences, and [docs/migrating-from-types-fhir.json](https://github.com/dmhalejr/health-types/blob/master/docs/migrating-from-types-fhir.json) lists every pair for each release: in R4, 186 names are the same, 474 differ, and 5 have no counterpart.
-
-## How this compares with @medplum/fhirtypes
-
-[`@medplum/fhirtypes`](https://www.npmjs.com/package/@medplum/fhirtypes) is the second most downloaded FHIR types package and is actively maintained. It is built for the [Medplum](https://www.medplum.com/) platform, and several of the differences below follow from that purpose. This reflects version 5.3.1 as measured on 2026-12-22 with the same method as above, and will go out of date as either package changes.
-
-**In short.** If you build on Medplum, use `@medplum/fhirtypes`: it describes what that server stores, and its typed references are a real convenience. If you exchange FHIR JSON with other systems, or need STU3, R4B or R5, `health-types` follows the published specification more closely.
-
-| | health-types | @medplum/fhirtypes 5.3.1 |
-|---|---|---|
-| Releases | STU3, R4, R4B, R5 | R4 |
-| Minimum TypeScript | 4.9 | 5.0 (the index uses `export type *`) |
-| Reference targets | `Reference`, not typed by target | `Reference<Patient \| Group>`: the allowed targets are part of the type |
-| `Bundle<Patient>` | Yes | Yes |
-| Helper types | `ResourceList` | `Resource`, `ResourceType`, `ExtractResource<K>`, and a union per choice element such as `ObservationValue` |
-| Primitive extensions (`_birthDate`, `_family`, …) | Modelled on every primitive | Not modelled; a literal that uses one is an error |
-| Resource union | The 146 resources of R4 | Those plus 25 Medplum resources such as `Bot` and `AccessPolicy` |
-| `Meta` and `Reference` | As in the specification | Medplum fields added: `meta.project`, `meta.author`, `meta.account`, `Reference.resource` and others |
-| `Reference.type` | `string` (a URI with an extensible binding) | A union of resource names |
-| `Money.currency` | `string` | A union of ISO 4217 codes |
-| Official R4 examples that type-check as literals of their resource type | 93.1% | 90.7% |
-
-A few R4 definitions in `@medplum/fhirtypes` differ from R4 4.0.1, in most cases because they carry elements from later FHIR releases:
-
-- `DetectedIssue.status` allows `mitigated` and not `registered`, `amended`, `corrected`, `cancelled` or `unknown`.
-- `EvidenceVariable.characteristic` has a different set of properties (for example no `definitionDataRequirement`) and is optional, where R4 requires it.
-- `ResearchStudy`, `DeviceDefinition`, `HealthcareService` and `ObservationDefinition` have additional properties.
-- Lists of resource names, such as `SearchParameter.base`, include the Medplum resources and leave out `Resource` and `DomainResource`.
-
-Required fields otherwise agree: the one above is the only difference found. Most of the gap in the examples comes from primitive extensions.
+These come from our own measurement of all three on HL7's official examples, on clinical data and on deliberately invalid resources. It can be reproduced with `npm run compare`, and a [public workflow](https://github.com/dmhalejr/health-types/actions/workflows/compare.yml) repeats it. [docs/comparison.md](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.md) has the tables, the method and what was not measured; [docs/comparison.json](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.json) has the numbers; [docs/migrating-from-types-fhir.md](https://github.com/dmhalejr/health-types/blob/master/docs/migrating-from-types-fhir.md) describes moving from `@types/fhir`.
 
 ## Where it comes from
 
