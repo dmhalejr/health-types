@@ -28,6 +28,17 @@ const EXPECTED: Record<
   R5: { derived: 386, skipped: 177, bothWithSchema: 26 },
 };
 
+/**
+ * Fields HL7's schema gives an enum although their binding is extensible or
+ * an example, so other codes are valid (measured 2026-12-23).
+ */
+const OPEN: Record<FhirVersion, string[]> = {
+  STU3: ['Sequence.type'],
+  R4: ['Expression.language'],
+  R4B: ['Expression.language'],
+  R5: [],
+};
+
 const literalOf = (type: TypeModel): string[] | undefined =>
   type.kind === 'literal'
     ? type.values
@@ -64,6 +75,10 @@ const literalOf = (type: TypeModel): string[] | undefined =>
           propertiesOf,
           (name: string) => name in definitions,
         );
+      });
+
+      it('finds the schema enums whose binding the specification leaves open', () => {
+        expect(result.open).toEqual(OPEN[version]);
       });
 
       it('resolves every element path to a generated property', () => {

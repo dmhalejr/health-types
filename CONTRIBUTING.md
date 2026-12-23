@@ -22,7 +22,8 @@ npm ci
 | `npm run compare` | Type-check HL7's official examples against these types and other FHIR type packages, and rewrite `docs/comparison.json` (needs the data of all releases; takes about ten minutes). Copy the five tables it prints, and the date, into `docs/comparison.md`, and the adoption table into the README. |
 | `npm run compare -- --check` | Run the comparison without rewriting `docs/comparison.json`, and fail if a count or rate differs from it. The Comparison workflow runs this weekly and on changes to the generator or the harness. |
 | `npm run compare:cost` | Measure what each package costs the compiler and rewrite `docs/compile-cost.json`. Times depend on the machine; copy the table into `docs/comparison.md` and the one-file figures into the README's table. |
-| `npm run compare:names` | Rewrite `docs/migrating-from-types-fhir.json`, the name of every `@types/fhir` type in this package. Run it after a change to how types are named. |
+| `npm run compare:interop` | Measure whether each resource type converts to and from the other packages' types without a cast, and rewrite `docs/interop.json`. Copy the table it prints into `docs/comparison.md`. |
+| `npm run compare:names` | Rewrite `docs/migrating-from-types-fhir.json`, the name of every `@types/fhir` type in this package. Run it after a change to how types are named: the `compat` entry point of each release is written from this file, and a test fails when it is stale. |
 | `npm test` | Run the test suite. |
 | `npm run type-check` | Type-check `tools/` and `test/`. |
 | `npm run lint` | ESLint and Prettier (fixes what it can). |

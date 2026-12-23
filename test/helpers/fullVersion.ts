@@ -46,7 +46,8 @@ export const describeFullVersion = (
 
         expect(names).toHaveLength(expected.length);
         expect(names.length).toBeGreaterThan(minFiles);
-        expect(readdirSync(outDir)).toHaveLength(expected.length);
+        // One file per type and the two entry points of the release.
+        expect(readdirSync(outDir)).toHaveLength(expected.length + 2);
       });
 
       it('has no file names that collide on a case-insensitive disk', () => {

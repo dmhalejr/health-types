@@ -46,8 +46,11 @@ describe.skipIf(!existsSync(schemaPath(dataDir, 'R4')))(
 
       expect(names.length).toBeGreaterThan(600);
       expect(names).toHaveLength(expected.length);
+      // One file per type and the two entry points of the release.
       expect(readdirSync(outDir).sort()).toEqual(
-        expected.map((name: string) => `${name}.ts`).sort(),
+        [...expected, 'index', 'compat']
+          .map((name: string) => `${name}.ts`)
+          .sort(),
       );
     });
 

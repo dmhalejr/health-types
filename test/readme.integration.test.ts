@@ -32,11 +32,12 @@ describe('README', () => {
 
   it('only imports from the package the way it recommends', () => {
     blocks.forEach((block: string) => {
-      const imports = block.match(/^import .*$/gm) ?? [];
+      // An import may span lines; a type's own path or the entry point of its release.
+      const imports = block.match(/^import [^;]*;$/gm) ?? [];
 
       imports.forEach((line: string) => expect(line).toMatch(/^import type /));
       imports.forEach((line: string) =>
-        expect(line).toMatch(/from 'health-types\/(STU3|R4|R4B|R5)\/\w+'/),
+        expect(line).toMatch(/from 'health-types\/(STU3|R4|R4B|R5)(\/\w+)?';$/),
       );
     });
   });

@@ -64,9 +64,23 @@ There are no ambient namespaces: every type is imported.
 - **`null` is allowed in the arrays beside repeating primitives** (`_given: [null, { … }]`), as FHIR JSON requires.
 - **No type has `_id`** from R4 on, and some nested types have no `modifierExtension`, following the specification.
 
+## Keeping the names: the `compat` entry point
+
+`health-types/<VERSION>/compat` exports every type of the release under this package's name and, where `@types/fhir` names it differently, under that name as well. It is written from [migrating-from-types-fhir.json](migrating-from-types-fhir.json), so it covers every pair listed there, and `SimpleQuantity` and `MoneyQuantity` as `Quantity`.
+
+```ts
+// Before: import type { ClaimItemDetailSubDetail, Patient } from 'fhir/r4';
+import type { ClaimItemDetailSubDetail, Patient } from 'health-types/R4/compat';
+
+// Before: the ambient fhir4 namespace.
+import type * as fhir4 from 'health-types/R4/compat';
+```
+
+Checked against `@types/fhir` 0.0.44: of the names it exports, all 491 of STU3 resolve, and all of R4 (665), R4B (685) and R5 (843) except its base types, which no JSON carries: `Resource`, `DomainResource`, `BackboneElement`, and `DataType`, `CanonicalResource` and `MetadataResource` where it has them. Use `FhirResource` (or `ResourceList`) for "any resource". The same names do not make the types the same: the differences under "What changes" below still apply.
+
 ## What you lose
 
 - DSTU2.
-- The ambient `fhir4.` style namespaces.
+- The ambient `fhir4.` style namespaces: `import type * as fhir4 from 'health-types/R4/compat'` replaces them, one import per file.
 - A single small declaration file: this package loads one file per type, and compiles somewhat slower (see the [compile cost](comparison.md#measured)).
-- A package that other libraries already use in their own types. A library that exposes `fhir4.Patient` gives you that type; how well it converts to this package's `Patient` has not been measured, so expect a cast at some of those boundaries.
+- A package that other libraries already use in their own types. A library that exposes `fhir4.Patient` gives you that type. Measured (`npm run compare:interop`, [interop.json](interop.json)): every R4 resource of this package can be passed where the `@types/fhir` type is expected without a cast, and almost none the other way, because their `contained` is a base `Resource`. Expect a cast on what such a library returns, and none on what you hand it.

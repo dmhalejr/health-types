@@ -314,6 +314,18 @@ const applyBinding = (
 };
 
 /**
+ * Back to a plain string (or array of strings): the schema lists codes for a
+ * field whose binding the specification leaves open to other codes. A single
+ * constant, such as the `resourceType` discriminator, is not a code list.
+ */
+const widen = (type: TypeModel): TypeModel =>
+  type.kind === 'literal' && type.values.length > 1
+    ? { kind: 'primitive', name: 'string' }
+    : type.kind === 'array'
+    ? { ...type, item: widen(type.item) }
+    : type;
+
+/**
  * The discriminator is a single constant ('Patient'). A field that merely is
  * called `resourceType` and allows many values (ExampleScenario instances use
  * one that names any resource) is an ordinary field.
@@ -345,7 +357,9 @@ const alignedProperties = (
 const RESOURCE_PARAMETER = 'T';
 
 /** The resource union a `Bundle_Entry.resource` refers to, if the release has both. */
-const entryResourceUnion = (definitions: Definitions): string | undefined => {
+export const entryResourceUnion = (
+  definitions: Definitions,
+): string | undefined => {
   const entry = definitions.Bundle_Entry;
   const node = entry && flattenDefinition('Bundle_Entry', definitions);
   const ref = node?.properties.resource?.$ref;
@@ -412,6 +426,11 @@ export interface ModelOptions {
   /** Turns string properties with a required value set into unions of its codes. */
   bindings?: CodeBindings;
   /**
+   * `Definition.property` keys whose schema enum is dropped, because the
+   * specification's binding allows codes outside it.
+   */
+  open?: ReadonlySet<string>;
+  /**
    * `Definition.property` keys the specification requires. A property is
    * required when this or the schema's own `required` list says so.
    */
@@ -423,7 +442,7 @@ export interface ModelOptions {
 export const buildDefinitionModel = (
   name: string,
   definitions: Definitions,
-  { bindings, required, alignment }: ModelOptions = {},
+  { bindings, open, required, alignment }: ModelOptions = {},
 ): DefinitionModel => {
   const node = definitions[name];
 
@@ -471,7 +490,11 @@ export const buildDefinitionModel = (
         ).map((property: PropertyModel) => {
           const key = `${name}.${property.name}`;
           const codes = bindings?.get(key);
-          const bound = codes ? applyBinding(property, codes) : property;
+          const bound = open?.has(key)
+            ? { ...property, type: widen(property.type) }
+            : codes
+            ? applyBinding(property, codes)
+            : property;
 
           return required?.has(key) ? { ...bound, required: true } : bound;
         }),

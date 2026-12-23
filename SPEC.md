@@ -24,7 +24,7 @@ All of that was replaced (see [decisions](docs/decisions.md)). The prototype's s
 
 ## What the package contains
 
-Only `.d.ts` files: `health-types/<VERSION>/<Name>`, plus `package.json`, `LICENSE` and `README.md`. No JavaScript, no dependencies, no entry point to import. The rules the types follow, each with its measurements in the decision log:
+Only `.d.ts` files: `health-types/<VERSION>/<Name>`, plus `package.json`, `LICENSE` and `README.md`. Each release also has an entry point, `health-types/<VERSION>`, that re-exports its types and declares `ResourceType` and `ExtractResource<K>`, and `health-types/<VERSION>/compat`, which adds the names `@types/fhir` gives the same types. No JavaScript and no dependencies. The rules the types follow, each with its measurements in the decision log:
 
 | Rule | Summary | Decision |
 |---|---|---|

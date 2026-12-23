@@ -32,12 +32,36 @@
     ],
     "exports": {
         "./package.json": "./package.json",
+        "./STU3": {
+            "types": "./generated/STU3/index.d.ts"
+        },
+        "./R4": {
+            "types": "./generated/R4/index.d.ts"
+        },
+        "./R4B": {
+            "types": "./generated/R4B/index.d.ts"
+        },
+        "./R5": {
+            "types": "./generated/R5/index.d.ts"
+        },
         "./*": {
             "types": "./generated/*.d.ts"
         }
     },
     "typesVersions": {
         "*": {
+            "STU3": [
+                "generated/STU3/index.d.ts"
+            ],
+            "R4": [
+                "generated/R4/index.d.ts"
+            ],
+            "R4B": [
+                "generated/R4B/index.d.ts"
+            ],
+            "R5": [
+                "generated/R5/index.d.ts"
+            ],
             "*": [
                 "generated/*"
             ]
@@ -60,6 +84,7 @@
         "generate": "node -r ts-node/register/transpile-only tools/cli.ts generate",
         "compare": "node --max-old-space-size=8192 -r ts-node/register/transpile-only tools/compare/index.ts",
         "compare:names": "node --max-old-space-size=8192 -r ts-node/register/transpile-only tools/compare/names.ts",
+        "compare:interop": "node --max-old-space-size=8192 -r ts-node/register/transpile-only tools/compare/interop.ts",
         "compare:cost": "node --max-old-space-size=8192 -r ts-node/register/transpile-only tools/compare/cost.ts",
         "check:examples": "node --max-old-space-size=8192 -r ts-node/register/transpile-only tools/check-examples.ts",
         "build:package": "node -r ts-node/register/transpile-only tools/build-types.ts",

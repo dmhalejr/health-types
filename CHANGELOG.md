@@ -2,6 +2,18 @@
 
 Versions follow [semantic versioning](https://semver.org/); until 1.0 every release bumps the patch number (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
 
+## Unreleased
+
+Changes to the types:
+
+- Each release has an entry point: `import type { Patient, Observation } from 'health-types/R4'`. It re-exports every type of the release and adds `ResourceType`, the name of every resource, and `ExtractResource<K>`, the resource with a given name. The per-type paths (`health-types/R4/Patient`) are unchanged.
+- Each release has a second entry point for code written against `@types/fhir`: `health-types/R4/compat` exports every type under that package's name as well (`ClaimItemDetailSubDetail` for `Claim_SubDetail`, `FhirResource` for `ResourceList`, `SimpleQuantity` for `Quantity`), and `import type * as fhir4 from 'health-types/R4/compat'` replaces the `fhir4` namespace. Its base types `Resource`, `DomainResource` and `BackboneElement` have no counterpart from R4 on.
+- R4 and R4B `Expression.language` and STU3 `Sequence.type` are `string`, no longer a union of the codes HL7's schema lists: their bindings are extensible (an example binding in STU3), so other codes such as `text/cql-identifier` are valid and were rejected. Code that relied on the narrower union, such as an exhaustive `switch`, now sees `string`.
+
+`npm run compare:interop` measures whether each resource type can be passed to and from `@types/fhir` and `@medplum/fhirtypes` without a cast, and writes `docs/interop.json`. Every R4 resource of this package is assignable to its `@types/fhir` type; almost none the other way, because `contained` is a base `Resource` there.
+
+`docs/comparison.md` has the result and a section on where this package is behind the more downloaded ones.
+
 ## 0.1.7 (2026-12-23)
 
 The README is half as long: the comparison with other packages is a short "Which package?" section, and the tables, method and design differences moved to `docs/comparison.md`. The strictness tables show kinds of change, without percentages.

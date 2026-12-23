@@ -31,7 +31,8 @@ describe.skipIf(!existsSync(schemaPath(dataDir, 'STU3')))(
 
       expect(names).toHaveLength(expected.length);
       expect(names.length).toBeGreaterThan(450);
-      expect(readdirSync(outDir)).toHaveLength(expected.length);
+      // One file per type and the two entry points of the release.
+      expect(readdirSync(outDir)).toHaveLength(expected.length + 2);
       ['Element', 'BackboneElement', 'Resource', 'DomainResource'].forEach(
         (name: string) => expect(names).toContain(name),
       );

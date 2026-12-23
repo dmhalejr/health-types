@@ -89,7 +89,12 @@ const line = (
           });
         });
 
-        expect(readdirSync(join(withBindings, version))).toEqual(files);
+        // The whole release also gets its entry points, which have no properties.
+        expect(
+          readdirSync(join(withBindings, version)).filter(
+            (file: string) => !['index.ts', 'compat.ts'].includes(file),
+          ),
+        ).toEqual(files);
         expect(changedLines).toBe(NEWLY_UNIONS[version]);
       });
 

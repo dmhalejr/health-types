@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
-import { emitDefinition } from '../tools/generator/emit';
+import { emitDefinition, emitIndex } from '../tools/generator/emit';
 import {
   buildDefinitionModel,
   Definitions,
@@ -256,5 +256,34 @@ describe('purity and errors', () => {
     expect(() => emit('Nope', withProperties({}))).toThrow(
       'Unknown definition "Nope"',
     );
+  });
+});
+
+describe('emitIndex', () => {
+  it('re-exports every type by name, type-only', () => {
+    expect(emitIndex(['A', 'B_C'])).toBe(
+      "export type { A } from './A';\nexport type { B_C } from './B_C';\n",
+    );
+  });
+
+  it('adds the helpers built on the resource union when there is one', () => {
+    const text = emitIndex(['Patient', 'ResourceList'], 'ResourceList');
+
+    expect(
+      text.startsWith("import type { ResourceList } from './ResourceList';\n"),
+    ).toBe(true);
+    expect(text).toContain(
+      "export type { ResourceList } from './ResourceList';",
+    );
+    expect(text).toContain(
+      "export type ResourceType = ResourceList['resourceType'];",
+    );
+    expect(text).toContain(
+      'export type ExtractResource<K extends ResourceType> = Extract<\n  ResourceList,\n  { resourceType: K }\n>;',
+    );
+  });
+
+  it('has no helpers without a resource union', () => {
+    expect(emitIndex(['A'])).not.toContain('ResourceType');
   });
 });
