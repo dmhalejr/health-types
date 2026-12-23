@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org/); until 1.0 every release bumps the patch number (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
 
-## Unreleased
+## 0.1.7 (2026-12-23)
 
 The README is half as long: the comparison with other packages is a short "Which package?" section, and the tables, method and design differences moved to `docs/comparison.md`. The strictness tables show kinds of change, without percentages.
 
