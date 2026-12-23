@@ -143,6 +143,10 @@ Two details the comparison with the schema enums settled: a not-selectable group
 
 Every property the schemas give an enum was compared with the binding strength of its element. Three have a binding that allows other codes, so the enum is dropped and the field is `string`: R4 and R4B `Expression.language` (extensible; the R4 schema lists three media types and R4B five, and `text/cql-identifier` is valid in R4 without being in its list) and STU3 `Sequence.type` (an example binding). R5 has none. Found by checking which `@types/fhir` resources are assignable to these types: `Expression.language`, reached through `Extension.valueExpression`, was the first obstacle for 145 of 146 R4 resources. A test pins the three.
 
+## Measured: reference targets (2026-12-23)
+
+Target profiles of `Reference` elements are one `type` entry per target in STU3 and a list on one entry from R4 on. References typed with the names of their targets: 546 (STU3), 650 (R4), 638 (R4B), 728 (R5), counting the `valueReference` of choice elements. The rest stay plain: targets of `Resource` (any), no target, or a profile that is not a resource of the release. Every reference element resolved to a generated property. A test pins the four counts.
+
 ## Measured: unions applied to the output (task T10c)
 `generate()` now derives the code bindings for the version and applies them while building each definition. A string (or array of strings) with a required binding becomes a union; a property that already is a union keeps the schema's enum.
 

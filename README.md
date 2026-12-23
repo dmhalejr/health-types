@@ -177,13 +177,34 @@ export const withBirthTime: Patient = {
 
 **Properties follow the specification.** HL7's JSON Schemas disagree with their own specification in a few places: R5 gives eleven resources properties the specification does not list, `modifierExtension` appears on datatype children that are plain `Element`s, STU3 adds `extension` to `Binary`, `Bundle` and `Parameters`, and STU3 names four properties after a profile (`doseSimpleQuantity` instead of `doseQuantity`). The types follow the specification; [the findings](docs/schema-notes.md) list every case.
 
-**Everything else.** Dates and times are strings; `decimal`, `integer` and the other numeric primitives are `number`; `xhtml` is `string`. A `Reference` is not typed by its target resource.
+**References.** A reference names the resources the specification lets it point at: `Observation.subject` is a `Reference<'Patient' | 'Group' | 'Device' | 'Location'>`. A reference to any resource is a plain `Reference`. A plain `Reference` is accepted wherever targets are named, and the other way round, so code that does not name targets is unaffected; a reference that names the wrong ones is an error. The `reference` string itself is not checked. The targets are carried by a property under a symbol that code cannot name or set and that is never in the JSON.
+
+```ts
+import type { Observation, Reference } from 'health-types/R4';
+
+const patient: Reference<'Patient'> = { reference: 'Patient/example' };
+const organization: Reference<'Organization'> = {
+  reference: 'Organization/1',
+};
+
+export const ok: Pick<Observation, 'subject'> = { subject: patient };
+
+// @ts-expect-error the subject is a Patient, Group, Device or Location
+export const wrong: Pick<Observation, 'subject'> = { subject: organization };
+
+// A plain Reference names no target and goes anywhere.
+const plain: Reference = { reference: 'Organization/1' };
+
+export const unchecked: Pick<Observation, 'subject'> = { subject: plain };
+```
+
+**Everything else.** Dates and times are strings; `decimal`, `integer` and the other numeric primitives are `number`; `xhtml` is `string`.
 
 ## Limitations
 
 These types describe the shape of FHIR JSON. They are not a validator.
 
-- **No validation beyond the shape.** Patterns (date and URI formats), maximum cardinalities, FHIRPath invariants, reference targets, profiles and implementation guides are out of scope.
+- **No validation beyond the shape.** Patterns (date and URI formats), maximum cardinalities, FHIRPath invariants, what a `reference` string points at, profiles and implementation guides are out of scope.
 - **A required primitive that arrives only as `_name`.** FHIR JSON may send `_status` (for example a data-absent reason) without `status`. The types require `status`. One of 2,824 official R5 examples does this.
 - **`null` inside arrays of primitives.** FHIR JSON writes `null` in a primitive array where only the matching `_name` entry has content (`"event": [null]` beside `"_event": [{…}]`). `_name` arrays accept it; the primitive arrays stay `string[]` so ordinary code needs no null checks. Nine of 3,022 official R4B examples need it.
 - **Huge inline literals.** TypeScript can give up with "union type too complex" (TS2590) on a very large object literal typed against `ResourceList`. Four official examples across the releases are that big.
@@ -207,7 +228,7 @@ No example is rejected because of a wrong code, a missing property or any other 
 
 This package and the two most downloaded FHIR type packages on npm. Which one fits depends on what you already have:
 
-- **You build on Medplum:** use [`@medplum/fhirtypes`](https://www.npmjs.com/package/@medplum/fhirtypes). It describes what that server stores, and it has typed references.
+- **You build on Medplum:** use [`@medplum/fhirtypes`](https://www.npmjs.com/package/@medplum/fhirtypes). It describes what that server stores.
 - **You already use [`@types/fhir`](https://www.npmjs.com/package/@types/fhir), or libraries written against it:** stay, or move one file at a time: `health-types/R4/compat` keeps their type names. A resource typed by this package can be passed where the `@types/fhir` type is expected (every R4 resource, without a cast), but not the other way round: their `contained` is a base `Resource`, so what such a library returns needs a cast.
 - **A new project that builds resources with contained resources or primitive extensions, or that needs R4B or R5:** this package fits best. On R5, `@types/fhir` 0.0.44 accepted 85.0% of HL7's official examples and this package 99.9%; 67 of the difference are lists of resource names that are out of date there, which we reported.
 
@@ -227,7 +248,7 @@ How the three differ on R4, the release all of them cover:
 | A contained resource | Checked as its own resource type | A base `Resource`: its own properties are errors in a literal, and any `resourceType` is accepted | Checked as its own resource type |
 | Entries of a plain `Bundle` | Narrow on `resourceType` | A base `Resource`; `Bundle<FhirResource>` narrows | Narrow on `resourceType` |
 | Primitive extensions (`_birthDate`) | Yes | Yes | No |
-| Typed references (`Reference<Patient>`) | No | No | Yes |
+| Typed references | Yes, by name: `Reference<'Patient'>` | No | Yes, by type: `Reference<Patient>` |
 | `ResourceType` and `ExtractResource<K>` | Yes, from `health-types/R4` | No | Yes |
 | Fields outside the specification | None | None | Medplum's own (`meta.project`, …) |
 | Compile cost over no FHIR types, one file | 115 ms | 46 ms | 95 ms |

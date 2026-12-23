@@ -21,7 +21,10 @@ export const collectRefs = (model: DefinitionModel): string[] =>
   [
     ...new Set([
       ...(model.unionOf ?? []),
-      ...(model.typeParameter ? [model.typeParameter.bound] : []),
+      // A branded parameter is bound by a built-in type (`string`), not a generated one.
+      ...(model.typeParameter && !model.typeParameter.brand
+        ? [model.typeParameter.bound]
+        : []),
       ...model.properties.flatMap((property) => typeRefs(property.type)),
     ]),
   ]

@@ -33,6 +33,7 @@ import {
   ModelOptions,
   objectDefinitionNames,
 } from './model';
+import { deriveReferenceTargets } from './references';
 import { collectRefs } from './refs';
 import { loadSpec } from './spec-index';
 import { PropertyModel } from './types';
@@ -182,6 +183,7 @@ export const generateTypes = (
   {
     bindings,
     open,
+    references,
     required,
     alignment,
     lineWidth,
@@ -190,7 +192,13 @@ export const generateTypes = (
   }: GenerateTypesOptions = {},
 ): string[] => {
   const names = only
-    ? closureOf(only, definitions, { bindings, open, required, alignment })
+    ? closureOf(only, definitions, {
+        bindings,
+        open,
+        references,
+        required,
+        alignment,
+      })
     : objectDefinitionNames(definitions).sort();
 
   const generated = new Set(names);
@@ -200,6 +208,7 @@ export const generateTypes = (
     const model = buildDefinitionModel(name, definitions, {
       bindings,
       open,
+      references,
       required,
       alignment,
     });
@@ -322,9 +331,28 @@ export const prepare = ({
     );
   }
 
+  const union = entryResourceUnion(definitions);
+  const referenced = deriveReferenceTargets(
+    spec.structureDefinitions,
+    propertiesOf,
+    (name: string) => name in definitions,
+    new Set(
+      union ? buildDefinitionModel(union, definitions).unionOf ?? [] : [],
+    ),
+  );
+
+  if (referenced.unresolved.length > 0) {
+    throw new Error(
+      `${version}: reference elements with no generated property: ${referenced.unresolved.join(
+        ', ',
+      )}`,
+    );
+  }
+
   return {
     definitions,
     options: {
+      references: referenced.targets,
       bindings: toBindingMap(derived.bindings),
       open: new Set(derived.open),
       required: cardinality.required,

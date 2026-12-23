@@ -12,7 +12,18 @@ export interface DefinitionModel {
    * Makes the interface generic: `Bundle<T extends ResourceList = ResourceList>`.
    * The default keeps the plain name meaning what it meant without the parameter.
    */
-  typeParameter?: { name: string; bound: string };
+  typeParameter?: {
+    name: string;
+    bound: string;
+    /** What the plain name means; the bound when left out. */
+    fallback?: string;
+    /**
+     * Declares an optional property under a symbol nobody can name, typed as
+     * the parameter. No JSON has it; it is what makes `Reference<'Patient'>`
+     * and `Reference<'Group'>` different types.
+     */
+    brand?: boolean;
+  };
 }
 
 export interface PropertyModel {
@@ -38,4 +49,6 @@ export type TypeModel =
       asParameter?: string;
       /** Passed on to the referenced generic type: `Bundle_Entry<T>`. */
       typeArgument?: string;
+      /** Resource names passed on as a union of literals: `Reference<'Patient' | 'Group'>`. */
+      targets?: string[];
     };
