@@ -21,6 +21,15 @@ const prop = (
 const models: Record<string, PropertyModel[]> = {
   Thing: [
     prop('status'),
+    prop('language', {
+      kind: 'literal',
+      values: ['text/cql', 'text/fhirpath'],
+    }),
+    prop('media', {
+      kind: 'array',
+      item: { kind: 'literal', values: ['a', 'b'] },
+    }),
+    prop('fixed', { kind: 'literal', values: ['only'] }),
     prop('kind'),
     prop('tags', { kind: 'array', item: string }),
     prop('part', { kind: 'array', item: { kind: 'ref', name: 'Thing_Part' } }),
@@ -130,6 +139,32 @@ describe('resolveElement', () => {
     (path: string) =>
       expect(resolveElement(path, propertiesOf)).toBeUndefined(),
   );
+});
+
+describe('deriveCodeBindings: schema enums on open bindings', () => {
+  const extensible = {
+    binding: { strength: 'extensible', valueSet: 'http://x/vs' },
+  };
+
+  it('reports a union whose binding is not required, also inside an array', () => {
+    expect(
+      derive([
+        element('Thing.language', extensible),
+        element('Thing.media', { binding: { strength: 'example' } }),
+      ]).open,
+    ).toEqual(['Thing.language', 'Thing.media']);
+  });
+
+  it('leaves required bindings, plain strings, constants and elements without a binding alone', () => {
+    expect(
+      derive([
+        element('Thing.language'),
+        element('Thing.status', extensible),
+        element('Thing.fixed', extensible),
+        element('Thing.media', { binding: undefined }),
+      ]).open,
+    ).toEqual([]);
+  });
 });
 
 describe('deriveCodeBindings', () => {

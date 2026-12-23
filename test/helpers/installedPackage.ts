@@ -12,7 +12,7 @@ const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc');
 export interface InstalledPackage {
   /** A project that has the packed package installed in node_modules. */
   app: string;
-  /** Declaration files written for each release. */
+  /** Types written for each release: its declaration files without the entry points. */
   files: Record<string, number>;
   /** Temporary directories to remove when done. */
   dirs: string[];
@@ -40,7 +40,9 @@ export const installPackage = (
       out: join(pkg, 'generated'),
       extension: '.d.ts',
     });
-    files[version] = readdirSync(join(pkg, 'generated', version)).length;
+    files[version] = readdirSync(join(pkg, 'generated', version)).filter(
+      (file: string) => !['index.d.ts', 'compat.d.ts'].includes(file),
+    ).length;
   });
   ['package.json', 'LICENSE', 'README.md'].forEach((file: string) =>
     copyFileSync(join(root, file), join(pkg, file)),

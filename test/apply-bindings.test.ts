@@ -44,6 +44,23 @@ const bindings: CodeBindings = new Map([
   ['Instance.resourceType', ['Account', 'Patient']],
 ]);
 
+describe('open bindings', () => {
+  const open = new Set(['Thing.gender', 'Thing.resourceType', 'Thing.note']);
+  const text = emitDefinition(
+    buildDefinitionModel('Thing', definitions, { bindings, open }),
+  );
+
+  it('types a schema enum as string, and wins over a derived list', () => {
+    expect(text).toContain('gender?: string;');
+  });
+
+  it('does not touch other properties', () => {
+    expect(text).toContain("resourceType: 'Thing';");
+    expect(text).toContain("status: 'active' | 'retired';");
+    expect(text).toContain('note?: string;');
+  });
+});
+
 describe('applying code bindings', () => {
   it('leaves everything alone without bindings', () => {
     expect(emit('Thing')).toContain('status: string;');

@@ -1,0 +1,97 @@
+{
+  "measured": "2026-12-23",
+  "typescript": "5.9.3",
+  "method": [
+    "For every resource of a release, a function that takes the type of one package and returns it as the type of the other is compiled with strict TypeScript, once in each direction.",
+    "A resource counts as assignable when that function compiles without a cast. This is about values that already have a type, such as the result of a library call, not object literals.",
+    "The reason is the innermost line of the compiler error for each resource that is not assignable; the five most frequent are kept.",
+    "The other packages are the versions pinned in tools/compare/packages.ts; this package is the repository as built at the time of the run."
+  ],
+  "results": [
+    {
+      "package": "@types/fhir",
+      "release": "STU3",
+      "resources": 117,
+      "missing": [],
+      "toTheirs": {
+        "assignable": 117,
+        "reasons": {}
+      },
+      "fromTheirs": {
+        "assignable": 0,
+        "reasons": {
+          "Type 'string' is not assignable to type '\"usual\" | \"official\" | \"temp\" | \"secondary\" | undefined'.": 117
+        }
+      }
+    },
+    {
+      "package": "@types/fhir",
+      "release": "R4",
+      "resources": 146,
+      "missing": [],
+      "toTheirs": {
+        "assignable": 146,
+        "reasons": {}
+      },
+      "fromTheirs": {
+        "assignable": 1,
+        "reasons": {
+          "Type 'Resource' is missing the following properties from type 'VisionPrescription': status, created, patient, dateWritten, and 2 more.": 145
+        }
+      }
+    },
+    {
+      "package": "@types/fhir",
+      "release": "R4B",
+      "resources": 141,
+      "missing": [],
+      "toTheirs": {
+        "assignable": 141,
+        "reasons": {}
+      },
+      "fromTheirs": {
+        "assignable": 1,
+        "reasons": {
+          "Type 'Resource' is missing the following properties from type 'VisionPrescription': status, created, patient, dateWritten, and 2 more.": 140
+        }
+      }
+    },
+    {
+      "package": "@types/fhir",
+      "release": "R5",
+      "resources": 158,
+      "missing": [],
+      "toTheirs": {
+        "assignable": 154,
+        "reasons": {
+          "Type '\"Account\"' is not assignable to type a union of codes.": 3,
+          "Type 'string' is not assignable to type a union of codes.": 1
+        }
+      },
+      "fromTheirs": {
+        "assignable": 1,
+        "reasons": {
+          "Type 'Resource' is missing the following properties from type 'VisionPrescription': status, created, patient, dateWritten, and 2 more.": 157
+        }
+      }
+    },
+    {
+      "package": "@medplum/fhirtypes",
+      "release": "R4",
+      "resources": 146,
+      "missing": [],
+      "toTheirs": {
+        "assignable": 0,
+        "reasons": {
+          "Type 'string' is not assignable to type a union of codes.": 146
+        }
+      },
+      "fromTheirs": {
+        "assignable": 0,
+        "reasons": {
+          "Type 'string' is not assignable to type a union of codes.": 146
+        }
+      }
+    }
+  ]
+}

@@ -26,7 +26,7 @@ emit               generator/emit.ts        DefinitionModel -> TypeScript text
 write              generator/index.ts       one file per type, in a staging folder, then swapped in
 ```
 
-`prepare()` in `generator/index.ts` runs the derivation steps for one release and returns the schema definitions plus the three derived inputs (`bindings`, `required`, `alignment`). `generate()` is `prepare()` followed by the writing step; tests switch one input off at a time through `prepare()`.
+`prepare()` in `generator/index.ts` runs the derivation steps for one release and returns the schema definitions plus the three derived inputs (`bindings`, `required`, `alignment`). `generate()` is `prepare()` followed by the writing step, which for a whole release also writes its entry points (`index`, from `emitIndex`, and `compat`, from `emitCompat` and the names in `docs/migrating-from-types-fhir.json`); tests switch one input off at a time through `prepare()`.
 
 ## The model
 

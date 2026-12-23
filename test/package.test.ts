@@ -36,8 +36,31 @@ describe('package.json describes a types-only package', () => {
     expect(manifest.exports['./package.json']).toBe('./package.json');
   });
 
+  it('maps health-types/<VERSION> to the entry point of each release, before the pattern', () => {
+    const keys = Object.keys(manifest.exports);
+
+    FHIR_VERSIONS.forEach((version: string) => {
+      expect(manifest.exports[`./${version}`]).toEqual({
+        types: `./generated/${version}/index.d.ts`,
+      });
+      expect(keys.indexOf(`./${version}`)).toBeLessThan(keys.indexOf('./*'));
+    });
+    expect(keys).toHaveLength(FHIR_VERSIONS.length + 2);
+  });
+
   it('has typesVersions for TypeScript projects that still use classic node resolution', () => {
-    expect(manifest.typesVersions).toEqual({ '*': { '*': ['generated/*'] } });
+    // Classic resolution does not look for an index file behind a mapped path, so each entry point is named.
+    expect(manifest.typesVersions).toEqual({
+      '*': {
+        ...Object.fromEntries(
+          FHIR_VERSIONS.map((version: string) => [
+            version,
+            [`generated/${version}/index.d.ts`],
+          ]),
+        ),
+        '*': ['generated/*'],
+      },
+    });
   });
 
   it('rebuilds on npm pack and npm publish, so a stale or missing generated/ cannot ship', () => {

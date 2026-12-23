@@ -177,3 +177,61 @@ export const emitDefinition = (
     ...renderBody(model, lineWidth),
     '',
   ].join('\n');
+
+/** File name, without extension, of the entry point of a release. */
+export const INDEX_NAME = 'index';
+
+/** File name, without extension, of the entry point that also has `@types/fhir`'s names. */
+export const COMPAT_NAME = 'compat';
+
+/** Names the entry point declares itself, which no generated type may have. */
+export const INDEX_HELPERS = ['ResourceType', 'ExtractResource'];
+
+/**
+ * Renders the entry point of a release: every type under its own name, so one
+ * import can name several (`import type { Patient, Observation } from
+ * 'health-types/R4'`), and two helpers built on the resource union.
+ * `export type { X } from` keeps it within TypeScript 4.9.
+ */
+export const emitIndex = (names: string[], resourceUnion?: string): string =>
+  [
+    ...(resourceUnion
+      ? [`import type { ${resourceUnion} } from './${resourceUnion}';`, '']
+      : []),
+    ...names.map((name: string) => `export type { ${name} } from './${name}';`),
+    ...(resourceUnion
+      ? [
+          '',
+          "/** The name of every resource: `'Account' | 'ActivityDefinition' | ...`. */",
+          `export type ResourceType = ${resourceUnion}['resourceType'];`,
+          '',
+          "/** The resource with the given name: `ExtractResource<'Patient'>` is `Patient`. */",
+          `export type ExtractResource<K extends ResourceType> = Extract<`,
+          `${INDENT}${resourceUnion},`,
+          `${INDENT}{ resourceType: K }`,
+          '>;',
+        ]
+      : []),
+    '',
+  ].join('\n');
+
+/**
+ * Renders the entry point for code written against `@types/fhir`: everything
+ * the release's own entry point has, and each type that package names
+ * differently under that name too (`ClaimItemDetailSubDetail` for
+ * `Claim_SubDetail`). `import type * as fhir4 from 'health-types/R4/compat'`
+ * then stands in for the `fhir4` namespace.
+ */
+export const emitCompat = (
+  names: string[],
+  aliases: Record<string, string>,
+  resourceUnion?: string,
+): string =>
+  [
+    emitIndex(names, resourceUnion),
+    ...Object.entries(aliases).map(
+      ([alias, target]: [string, string]) =>
+        `export type { ${target} as ${alias} } from './${target}';`,
+    ),
+    '',
+  ].join('\n');

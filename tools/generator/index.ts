@@ -7,10 +7,19 @@ import {
   writeFileSync,
 } from 'fs';
 import { dirname, join } from 'path';
+import { loadAliases, usableAliases } from './aliases';
 import { deriveAlignment } from './alignment';
 import { deriveCodeBindings, toBindingMap } from './bindings';
 import { deriveRequired } from './cardinality';
-import { emitDefinition, EmitOptions } from './emit';
+import {
+  COMPAT_NAME,
+  emitCompat,
+  emitDefinition,
+  emitIndex,
+  EmitOptions,
+  INDEX_HELPERS,
+  INDEX_NAME,
+} from './emit';
 import {
   FhirVersion,
   isSupportedVersion,
@@ -20,6 +29,7 @@ import {
 import {
   buildDefinitionModel,
   Definitions,
+  entryResourceUnion,
   ModelOptions,
   objectDefinitionNames,
 } from './model';
@@ -171,6 +181,7 @@ export const generateTypes = (
   outDir: string,
   {
     bindings,
+    open,
     required,
     alignment,
     lineWidth,
@@ -179,7 +190,7 @@ export const generateTypes = (
   }: GenerateTypesOptions = {},
 ): string[] => {
   const names = only
-    ? closureOf(only, definitions, { bindings, required, alignment })
+    ? closureOf(only, definitions, { bindings, open, required, alignment })
     : objectDefinitionNames(definitions).sort();
 
   const generated = new Set(names);
@@ -188,6 +199,7 @@ export const generateTypes = (
   names.forEach((name: string) => {
     const model = buildDefinitionModel(name, definitions, {
       bindings,
+      open,
       required,
       alignment,
     });
@@ -224,6 +236,11 @@ export interface GenerateOptions extends EmitOptions {
   dataDir?: string;
   /** Output root; files go to `<out>/<version>/` (default `generated`). */
   out?: string;
+  /**
+   * The file of `@types/fhir` names the `compat` entry point is written from
+   * (default `docs/migrating-from-types-fhir.json`); `false` writes none.
+   */
+  aliasFile?: string | false;
 }
 
 export interface Prepared {
@@ -309,6 +326,7 @@ export const prepare = ({
     definitions,
     options: {
       bindings: toBindingMap(derived.bindings),
+      open: new Set(derived.open),
       required: cardinality.required,
       alignment,
     },
@@ -324,6 +342,7 @@ export const generate = ({
   resources,
   clean = false,
   extension,
+  aliasFile,
 }: GenerateOptions): string[] => {
   if (resources && resources.length === 0) {
     throw new Error(
@@ -336,13 +355,50 @@ export const generate = ({
 
   if (resources) closureOf(resources, definitions, options); // fail before writing anything
 
-  const write = (dir: string): string[] =>
-    generateTypes(definitions, dir, {
+  const write = (dir: string): string[] => {
+    const names = generateTypes(definitions, dir, {
       ...options,
       lineWidth,
       only: resources,
       extension,
     });
+
+    // The entry point belongs to a whole release; a subset is a set of files.
+    if (!resources) {
+      const reserved = names.filter((name: string) =>
+        [INDEX_NAME, COMPAT_NAME, ...INDEX_HELPERS].includes(name),
+      );
+
+      if (reserved.length > 0) {
+        throw new Error(
+          `${version}: the entry point cannot be written, HL7 now defines ${reserved.join(
+            ', ',
+          )}`,
+        );
+      }
+
+      writeFileSync(
+        join(dir, `${INDEX_NAME}${extension ?? '.ts'}`),
+        emitIndex(names, entryResourceUnion(definitions)),
+      );
+
+      const known =
+        aliasFile === false ? undefined : loadAliases(version, aliasFile);
+
+      if (known) {
+        writeFileSync(
+          join(dir, `${COMPAT_NAME}${extension ?? '.ts'}`),
+          emitCompat(
+            names,
+            usableAliases(known, names).aliases,
+            entryResourceUnion(definitions),
+          ),
+        );
+      }
+    }
+
+    return names;
+  };
 
   return clean ? replaceGeneratedDir(outDir, write) : write(outDir);
 };

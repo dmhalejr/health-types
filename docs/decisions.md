@@ -28,6 +28,9 @@ The decisions that shaped the project, in the order they were made, with the rea
 | D22 | Publishing from GitHub Actions | Decided |
 | D23 | `Bundle<T>` and `Bundle_Entry<T>` take the entry's resource type | Decided |
 | D24 | Publish a reproducible comparison with other FHIR type packages | Decided |
+| D25 | An entry point per release, with `ResourceType` and `ExtractResource<K>` | Proposed: built, not yet released; revises D8 |
+| D26 | A schema enum on a binding that is not required becomes `string` | Proposed: built, not yet released |
+| D27 | A `compat` entry point with `@types/fhir`'s type names | Proposed: built, not yet released |
 
 ## D1. Squash the repository history (2026-10-31)
 
@@ -170,3 +173,28 @@ The decisions that shaped the project, in the order they were made, with the rea
 **Checked in public (2026-12-22).** The numbers were the maintainer's own run, which a reader has no reason to trust. The Comparison workflow re-runs the harness on GitHub weekly and on changes to what it measures, shows its tables in the run summary, and fails when a count or rate differs from the committed file. The date, npm's figures and the workspace build's label are not compared.
 **More evidence (2026-12-22).** A second independent read named what would change its recommendation: clinical data, compile cost and a migration map. The comparison now also runs on US Core, International Patient Summary and Synthea resources, pinned by checksum (`tools/compare/corpora.ts`). Compile cost is in its own file, `docs/compile-cost.json`, outside the check, because times differ between machines; this package is the slowest of the three and the README says so. `docs/migrating-from-types-fhir.json` pairs every `@types/fhir` name with ours by following element paths in both packages with the compiler, since no rule of spelling maps the names of nested types.
 **Shorter README (2026-12-23).** A third independent read found no wrong number but a README that was 59% comparison, where the quotable percentages outranked their caveats. The README now has a short "Which package?" section (who should use which, adoption, one table of differences) and the detail is in `docs/comparison.md`. The strictness tables show kinds of change only: a share of instances turned a one-kind difference into 15 points.
+
+## D25. An entry point per release, with `ResourceType` and `ExtractResource<K>` (2026-12-23)
+
+**Proposed; built, not yet released.** `health-types/R4` (and `STU3`, `R4B`, `R5`) re-exports every type of the release and declares `ResourceType` (`ResourceList['resourceType']`) and `ExtractResource<K>`. The per-type paths are unchanged and stay the way to load only a datatype's files.
+**Why.** A review of where the package is behind the two most downloaded ones (2026-12-23) found that both let one import name several types and both give library authors the vocabulary for generic code (`read<K extends ResourceType>(type: K): ExtractResource<K>`); here each type was its own import line and the helpers had to be rebuilt by hand.
+**Revises D8.** D8 chose no index because barrel files load more than is used. D8's own later measurement removed most of that cost: any resource already loads its whole release through `contained`. The cost that remains is for code that uses datatypes only, which is why the per-type paths stay.
+**How.** `generate()` writes `index.d.ts` for a whole release (not for a `--resource` subset) and fails if HL7 ever defines a type called `index`, `ResourceType` or `ExtractResource`. `package.json` lists the four entry points before the `./*` pattern, in `exports` and in `typesVersions`: classic resolution does not look for an index file behind a mapped path, so each is named. The README's example of it is compiled against the packed package under classic and `node16` resolution; `bundler` and TypeScript 7 were not rechecked for the entry point. `export type { X } from` keeps TypeScript 4.9.
+**Not done.** A base `Resource` interface, typed references and aliases under `@types/fhir`'s names; see "Where this package is behind" in [comparison.md](comparison.md).
+
+## D26. A schema enum on a binding that is not required becomes `string` (2026-12-23)
+
+**Proposed; built, not yet released.** Where HL7's schema lists codes for a `code` element whose binding is extensible, preferred or an example, the generated property is `string`. Three fields: `Expression.language` (R4, R4B) and `Sequence.type` (STU3).
+**Why.** The types aim to accept what the specification accepts, and it accepts other codes there. Until now "the schema's own enum wins" (D12) made these three stricter than the specification; no official example happened to use another code, so the example check did not show it.
+**Found by.** Measuring conversion between packages (`npm run compare:interop`, `docs/interop.json`), which D24 listed as not measured.
+**Consequence.** Code that relied on the narrower union, for example an exhaustive `switch` over `Expression.language`, now sees `string`.
+
+## D27. A `compat` entry point with `@types/fhir`'s type names (2026-12-23)
+
+**Proposed; built, not yet released.** `health-types/<VERSION>/compat` is the release's entry point plus one alias per type that `@types/fhir` names differently (`ClaimItemDetailSubDetail` for `Claim_SubDetail`), and `SimpleQuantity` and `MoneyQuantity` as `Quantity`. `import type * as fhir4 from 'health-types/R4/compat'` stands in for the ambient namespace.
+**Why.** Most downloads of a types package come from projects and libraries that already use `@types/fhir`. Moving them meant renaming 474 of 660 R4 types by hand from a JSON list; now it is a change of import path, one file at a time.
+**How.** `generate()` reads the pairs from `docs/migrating-from-types-fhir.json`, which `npm run compare:names` derives with the compiler, and writes `compat.d.ts` for a whole release. An alias is left out when its target is not generated or its name is taken; a test fails when that happens, which means the names file is stale. The file sits in the release's folder, so the existing `./*` export resolves it and the manifest is unchanged.
+**Checked.** Every name `@types/fhir` 0.0.44 exports resolves from `compat` in all four releases, except its abstract base types.
+**Not done.** `Resource`, `DomainResource` and `BackboneElement` from R4 on: a union cannot stand in for an interface that code extends. The aliases share names, not definitions, so the differences in the migration guide remain.
+**Cost.** The package's build now reads a file under `docs/`. Each release gains one file of about 100 KB.
+

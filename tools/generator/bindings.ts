@@ -1,4 +1,5 @@
 import { PropertyLookup, resolveElement, SpecDefinition } from './spec-index';
+import { TypeModel } from './types';
 import { createValueSetResolver } from './valuesets';
 
 export interface CodeBinding {
@@ -30,7 +31,18 @@ export interface BindingResult {
   skipped: SkippedBinding[];
   /** Element paths that did not resolve to a generated property; should be empty. */
   unresolved: string[];
+  /**
+   * `Definition.property` keys of `code` elements whose binding is not
+   * `required` although HL7's schema gives them an enum. The specification
+   * allows other codes there, so they are typed `string`.
+   */
+  open: string[];
 }
+
+const isUnion = (type: TypeModel): boolean =>
+  type.kind === 'array'
+    ? isUnion(type.item)
+    : type.kind === 'literal' && type.values.length > 1;
 
 /**
  * The allowed codes for every element of type `code` whose binding strength is
@@ -46,7 +58,36 @@ export const deriveCodeBindings = (
   maxSize?: number,
 ): BindingResult => {
   const resolve = createValueSetResolver(terminology, maxSize);
-  const result: BindingResult = { bindings: [], skipped: [], unresolved: [] };
+  const result: BindingResult = {
+    bindings: [],
+    skipped: [],
+    unresolved: [],
+    open: [],
+  };
+  const generated = structureDefinitions.filter(
+    (sd: SpecDefinition) =>
+      sd.kind !== 'primitive-type' && hasDefinition(sd.name),
+  );
+
+  generated.forEach((sd: SpecDefinition) =>
+    sd.elements
+      .filter(
+        (element) =>
+          element.types.length === 1 &&
+          element.types[0] === 'code' &&
+          element.binding !== undefined &&
+          element.binding.strength !== 'required' &&
+          !element.sliceName &&
+          element.path.includes('.'),
+      )
+      .forEach((element) => {
+        const resolved = resolveElement(element.path, propertiesOf);
+
+        if (resolved && isUnion(resolved.property.type)) {
+          result.open.push(`${resolved.definition}.${resolved.property.name}`);
+        }
+      }),
+  );
 
   structureDefinitions
     .filter(
