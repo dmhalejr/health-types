@@ -266,7 +266,11 @@ export const markdownTable = ({ packages, examples }: Comparison): string =>
     ),
   ].join('\n');
 
-/** The README table of invalid resources rejected, as kinds of change fully rejected and the share of instances. */
+/**
+ * The table of invalid resources rejected, as kinds of change of which every
+ * instance is rejected. No percentage: one kind that a package accepts repeats
+ * once per sampled resource, so a share of instances overstates the difference.
+ */
 export const strictnessTable = ({ packages }: Comparison): string =>
   [
     ...header(
@@ -282,11 +286,9 @@ export const strictnessTable = ({ packages }: Comparison): string =>
         STRICTNESS_RELEASES.map((release: StrictnessRelease) => {
           const result = report.strictness[release];
 
-          return result.rejectionRate === null
+          return result.rejected === null
             ? NO_TYPES
-            : `${result.kindsFullyRejected} of ${
-                result.kinds
-              } kinds, ${result.rejectionRate.toFixed(1)}%`;
+            : `${result.kindsFullyRejected} of ${result.kinds} kinds`;
         }),
       ),
     ),
@@ -338,7 +340,7 @@ export const corpusTable = ({ corpora, packages }: Comparison): string =>
 
           return accepted.passed === null || strict.rejected === null
             ? NO_TYPES
-            : `${accepted.passed} of ${corpus.resources} accepted; ${strict.kindsFullyRejected} of ${strict.kinds} kinds, ${strict.rejected} of ${strict.mutants} rejected`;
+            : `${accepted.passed} of ${corpus.resources} accepted; ${strict.kindsFullyRejected} of ${strict.kinds} kinds rejected`;
         }),
       ),
     ),
@@ -400,7 +402,7 @@ export const differences = (
     );
 };
 
-/** The comparison's tables, as the README shows them. */
+/** The comparison's tables, as docs/comparison.md shows them. */
 export const summary = (comparison: Comparison): string =>
   [
     `Measured on ${comparison.measured} with TypeScript ${comparison.typescript}.`,

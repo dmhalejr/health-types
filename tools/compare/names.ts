@@ -44,6 +44,7 @@ const NOTES: Record<string, string> = {
   Resource: `${NO_BASE} For "any resource" use ResourceList, the union of every resource.`,
   DomainResource: `${NO_BASE} For "any resource" use ResourceList, the union of every resource.`,
   BackboneElement: NO_BASE,
+  DataType: NO_BASE,
   CanonicalResource: NO_BASE,
   MetadataResource: NO_BASE,
   SimpleQuantity: 'A profile of Quantity (no comparator). Use Quantity.',

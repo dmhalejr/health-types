@@ -1337,7 +1337,7 @@
       "same": 182,
       "onlyThere": {
         "BackboneElement": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties.",
-        "DataType": "",
+        "DataType": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties.",
         "DomainResource": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties. For \"any resource\" use ResourceList, the union of every resource.",
         "MoneyQuantity": "A profile of Quantity (a currency as the unit). Use Quantity.",
         "Resource": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties. For \"any resource\" use ResourceList, the union of every resource.",

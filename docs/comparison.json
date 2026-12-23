@@ -722,9 +722,9 @@
   "packages": [
     {
       "name": "health-types",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "source": "workspace",
-      "commit": "978e588",
+      "commit": "be6020b",
       "adoption": {
         "weeklyDownloads": 27,
         "firstPublished": "2026-11-01"
