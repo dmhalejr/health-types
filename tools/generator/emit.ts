@@ -3,6 +3,9 @@ import { DefinitionModel, PropertyModel, TypeModel } from './types';
 
 const INDENT = '  ';
 
+/** Name of the symbol a branded type parameter is declared under. */
+const BRAND = 'target';
+
 /** A union whose one-line form is longer than this is written one member per line. */
 export const DEFAULT_LINE_WIDTH = 80;
 
@@ -43,7 +46,11 @@ const renderType = (type: TypeModel, indent: string, width: number): string => {
     case 'ref':
       return (
         type.asParameter ??
-        (type.typeArgument ? `${type.name}<${type.typeArgument}>` : type.name)
+        (type.typeArgument
+          ? `${type.name}<${type.typeArgument}>`
+          : type.targets
+          ? `${type.name}<${type.targets.map(quote).join(' | ')}>`
+          : type.name)
       );
     case 'literal':
       return type.values.map(quote).join(' | ');
@@ -81,6 +88,17 @@ const unionOf = (type: TypeModel): string[] | undefined => {
   return literal && literal.values.length > 1 ? literal.values : undefined;
 };
 
+/** A reference with named targets, or an array of one. */
+const targetsOf = (
+  type: TypeModel,
+): { name: string; targets: string[] } | undefined => {
+  const ref = type.kind === 'array' ? type.item : type;
+
+  return ref.kind === 'ref' && ref.targets
+    ? { name: ref.name, targets: ref.targets }
+    : undefined;
+};
+
 /** Prettier layout: one `| 'member'` per line, an array of the union in parentheses. */
 const renderWrappedUnion = (
   head: string,
@@ -110,11 +128,20 @@ const renderProperty = (
   const head = `${indent}${property.name}${property.required ? '' : '?'}:`;
   const single = `${head} ${renderType(property.type, indent, width)};`;
   const values = unionOf(property.type);
+  const targeted = targetsOf(property.type);
 
   return [
     ...renderDoc(property.description, indent),
     ...(values && single.length > width
       ? renderWrappedUnion(head, values, property.type.kind === 'array', indent)
+      : targeted && single.length > width
+      ? [
+          `${head} ${targeted.name}<`,
+          ...targeted.targets.map(
+            (target: string) => `${indent}${INDENT}| ${quote(target)}`,
+          ),
+          `${indent}>${property.type.kind === 'array' ? '[]' : ''};`,
+        ]
       : [single]),
   ].join('\n');
 };
@@ -159,9 +186,18 @@ const renderBody = (model: DefinitionModel, width: number): string[] =>
     : [
         `export interface ${model.name}${
           model.typeParameter
-            ? `<${model.typeParameter.name} extends ${model.typeParameter.bound} = ${model.typeParameter.bound}>`
+            ? `<${model.typeParameter.name} extends ${
+                model.typeParameter.bound
+              } = ${model.typeParameter.fallback ?? model.typeParameter.bound}>`
             : ''
         } {`,
+        ...(model.typeParameter?.brand
+          ? [
+              `${INDENT}/** Not in the JSON and never set: it only carries the allowed targets in the type. */`,
+              `${INDENT}[${BRAND}]?: ${model.typeParameter.name};`,
+              '',
+            ]
+          : []),
         renderProperties(model.properties, INDENT, width),
         '}',
       ];
@@ -173,6 +209,9 @@ export const emitDefinition = (
 ): string =>
   [
     ...renderImports(collectRefs(model)),
+    ...(model.typeParameter?.brand
+      ? [`declare const ${BRAND}: unique symbol;`, '']
+      : []),
     ...renderDoc(model.description, ''),
     ...renderBody(model, lineWidth),
     '',

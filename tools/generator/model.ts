@@ -421,6 +421,16 @@ const withResourceParameter = (
   };
 };
 
+const REFERENCE = 'Reference';
+
+/** Names the targets on a `Reference`, or on an array of them. */
+const withTargets = (type: TypeModel, targets: string[]): TypeModel =>
+  type.kind === 'ref' && type.name === REFERENCE
+    ? { ...type, targets }
+    : type.kind === 'array'
+    ? { ...type, item: withTargets(type.item, targets) }
+    : type;
+
 /** Converts one named schema definition into the model the emitter reads. */
 export interface ModelOptions {
   /** Turns string properties with a required value set into unions of its codes. */
@@ -430,6 +440,12 @@ export interface ModelOptions {
    * specification's binding allows codes outside it.
    */
   open?: ReadonlySet<string>;
+  /**
+   * Resource names per `Definition.property` that holds a reference: the
+   * property becomes `Reference<'Patient' | 'Group'>`, and `Reference` takes
+   * the names as a type parameter.
+   */
+  references?: ReadonlyMap<string, string[]>;
   /**
    * `Definition.property` keys the specification requires. A property is
    * required when this or the schema's own `required` list says so.
@@ -442,7 +458,7 @@ export interface ModelOptions {
 export const buildDefinitionModel = (
   name: string,
   definitions: Definitions,
-  { bindings, open, required, alignment }: ModelOptions = {},
+  { bindings, open, references, required, alignment }: ModelOptions = {},
 ): DefinitionModel => {
   const node = definitions[name];
 
@@ -473,6 +489,17 @@ export const buildDefinitionModel = (
   return withResourceParameter(
     {
       name,
+      ...(references && name === REFERENCE
+        ? {
+            typeParameter: {
+              name: RESOURCE_PARAMETER,
+              bound: 'string',
+              // `any`, so a plain `Reference` goes wherever a typed one is expected, and back.
+              fallback: 'any',
+              brand: true,
+            },
+          }
+        : {}),
       description: flat.description,
       properties: resourceTypeFirst(
         alignedProperties(
@@ -496,7 +523,12 @@ export const buildDefinitionModel = (
             ? applyBinding(property, codes)
             : property;
 
-          return required?.has(key) ? { ...bound, required: true } : bound;
+          const targets = references?.get(key);
+          const typed = targets
+            ? { ...bound, type: withTargets(bound.type, targets) }
+            : bound;
+
+          return required?.has(key) ? { ...typed, required: true } : typed;
         }),
       ),
     },

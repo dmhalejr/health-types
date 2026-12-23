@@ -31,6 +31,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 | D25 | An entry point per release, with `ResourceType` and `ExtractResource<K>` | Proposed: built, not yet released; revises D8 |
 | D26 | A schema enum on a binding that is not required becomes `string` | Proposed: built, not yet released |
 | D27 | A `compat` entry point with `@types/fhir`'s type names | Proposed: built, not yet released |
+| D28 | References name their targets: `Reference<'Patient' \| 'Group'>` | Proposed: built, not yet released |
 
 ## D1. Squash the repository history (2026-10-31)
 
@@ -197,4 +198,13 @@ The decisions that shaped the project, in the order they were made, with the rea
 **Checked.** Every name `@types/fhir` 0.0.44 exports resolves from `compat` in all four releases, except its abstract base types.
 **Not done.** `Resource`, `DomainResource` and `BackboneElement` from R4 on: a union cannot stand in for an interface that code extends. The aliases share names, not definitions, so the differences in the migration guide remain.
 **Cost.** The package's build now reads a file under `docs/`. Each release gains one file of about 100 KB.
+
+## D28. References name their targets (2026-12-23)
+
+**Proposed; built, not yet released.** `Reference` takes the names of the resources it may point at, `Reference<T extends string = any>`, and every reference element whose target profiles are resources of the release is typed with them: `Observation.subject` is `Reference<'Patient' | 'Group' | 'Device' | 'Location'>`. Measured: 546 references in STU3, 650 in R4, 638 in R4B and 728 in R5; a reference to any resource stays a plain `Reference`.
+**Names, not types.** `Reference<Patient>`, as `@medplum/fhirtypes` writes it, would make `Reference` import the resource union, and through `Extension` every type of a release would then load the whole release. Names are strings and cost no import.
+**A symbol carries the parameter.** A type parameter nothing uses is not checked and cannot be inferred. `Reference` therefore declares `[target]?: T` under a `unique symbol` that the file does not export: no code can name or set it and no JSON has it, but `Reference<'Group'>` is no longer assignable to `Reference<'Patient'>`, and a function taking `Reference<K>` infers `K`.
+**The default is `any`.** A plain `Reference` is assignable to every typed reference and back. Code written before this change, and code that builds references without knowing the target, compiles as before; only a reference that names the wrong targets is an error. `@medplum/fhirtypes` rejects a plain `Reference` there, which is stricter and breaks existing code.
+**Not done.** The `reference` string is not checked against the names (`'Patient/1'` under `Reference<'Group'>` compiles): references may be absolute URLs, `urn:uuid:` or `#contained`. `canonical` targets and R5's `CodeableReference` are not typed. A target profile that is not a resource leaves the reference plain.
+**Checked.** Unit tests, a count per release, the official examples and the comparison (unchanged counts), and conversion to `@types/fhir`.
 

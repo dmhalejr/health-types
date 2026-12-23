@@ -11,6 +11,11 @@ export interface SpecElement {
   /** Type codes, such as `code` or `Quantity`; empty for backbone elements. */
   types: string[];
   sliceName?: string;
+  /**
+   * For an element that can be a `Reference`: the names its target profiles
+   * end in, such as `Patient` or `Resource`. Empty when it names none.
+   */
+  referenceTargets?: string[];
   binding?: {
     strength: string;
     /** Canonical URL of the bound value set, whichever field carried it. */
@@ -29,7 +34,8 @@ interface RawElement {
   path: string;
   min?: number;
   max?: string;
-  type?: { code: string }[];
+  /** One profile per type entry in STU3, a list of them from R4 on. */
+  type?: { code: string; targetProfile?: string | string[] }[];
   sliceName?: string;
   binding?: {
     strength: string;
@@ -47,12 +53,29 @@ interface RawStructureDefinition {
   snapshot?: { element: RawElement[] };
 }
 
+const referenceTargets = (raw: RawElement): string[] | undefined => {
+  const references = (raw.type ?? []).filter(
+    (type) => type.code === 'Reference',
+  );
+
+  return references.length === 0
+    ? undefined
+    : [
+        ...new Set(
+          references
+            .flatMap((type) => type.targetProfile ?? [])
+            .map((profile: string) => profile.split('/').pop() as string),
+        ),
+      ];
+};
+
 const toElement = (raw: RawElement): SpecElement => ({
   path: raw.path,
   min: raw.min ?? 0,
   max: raw.max ?? '1',
   types: (raw.type ?? []).map((type) => type.code),
   sliceName: raw.sliceName,
+  referenceTargets: referenceTargets(raw),
   binding: raw.binding && {
     strength: raw.binding.strength,
     valueSet:

@@ -67,7 +67,7 @@ How to read them:
 - **The kinds were chosen by this package's authors.** Five of the nine are rejected by all three packages, two by none, and none tests something another package is stricter about, such as the currency codes `@medplum/fhirtypes` lists. `unknown-property-in-contained` is rejected by `@types/fhir` because it rejects every property of a contained literal beyond the base ones, valid ones included. Suggestions for more kinds are welcome.
 - **No package catches the two choice rules.** Two `value[x]` variants at once and a missing required choice are accepted by all three, including this one (see [Limitations](../README.md#limitations)). Two of the 168 invalid codes are also accepted by all three.
 - **The same typing explains the examples gap to `@types/fhir`.** Of its 294 R4 examples rejected for an undeclared property, 293 have that property inside a contained resource or a Bundle entry, which a plain `Bundle` also types as a base `Resource`. The same holds for all 32 clinical resources it rejects. It is not missing those properties on the real types, and `Bundle<FhirResource>` narrows entries. Data parsed at run time and cast is not checked this way at all.
-- **Where `@medplum/fhirtypes` differs.** Its rejected clinical resources (13) and 61 of its rejected R4 examples use primitive extensions (`_birthDate`), which it leaves out by design. It has typed references (`Reference<Patient>`), which this package does not.
+- **Where `@medplum/fhirtypes` differs.** Its rejected clinical resources (13) and 61 of its rejected R4 examples use primitive extensions (`_birthDate`), which it leaves out by design. Both packages type references by target; it names the target types (`Reference<Patient>`), this package their names (`Reference<'Patient'>`).
 - **Why 7 of 9 kinds on the clinical data and 6 of 9 on the R4 examples.** The two invalid codes that every package accepts do not occur in the smaller sets.
 - **The clinical data is small and R4 only.** 598 resources. The implementation guide examples are written by hand to be valid, and the Synthea records are generated from one template per resource type, so the 326 resources are closer to 20 shapes. None of it comes from a production system. The 20 Synthea resources `@types/fhir` rejects are all `ExplanationOfBenefit`, the only type there with a contained resource.
 - **This package costs the compiler the most.** Over the row with no FHIR types, it adds about 115 ms for a single file, against 46 ms for `@types/fhir` and 95 ms for `@medplum/fhirtypes`; for the 224 files it adds about 145 ms, against 87 and 125. It loads the whole release for any resource. Both scenarios are object literals; code that narrows or passes around `ResourceList`, large Bundles and editor responsiveness are not measured.
@@ -110,7 +110,6 @@ What the more downloaded packages have that this one does not, from a review on 
 - **Other packages depend on them.** npm lists 93 packages that depend on `@types/fhir` and 22 on `@medplum/fhirtypes`; `fhirclient` (83,936 a week) installs `@types/fhir` for everyone who installs it. Nothing depends on this package. Most downloads of a types package come this way, and no change to the types alone moves that.
 - **It is hard to find.** On npm's search, `health-types` is not in the first 250 results for "fhir types" or "fhir typescript", and is 87th for "fhir r4 types". The name has no "fhir" in it, by decision (D5, HL7's trademark policy).
 - **It is not a drop-in replacement.** 474 of 660 R4 type names differ from `@types/fhir`, there are no ambient `fhir4.` namespaces, and values from a library typed against `@types/fhir` need a cast (above). The `compat` entry point (below) removes the first and replaces the second with one import per file.
-- **Typed references.** `@medplum/fhirtypes` writes `Reference<Patient | Group>`, which documents the allowed targets where they are used. Here every reference is a plain `Reference`.
 - **A base `Resource` type.** `@types/fhir` has `Resource` and `DomainResource` in every release, for code that handles any resource by its common fields. Here that is the union `ResourceList`, which is slower to check and reads differently.
 - **A union per choice element.** `@medplum/fhirtypes` exports types such as `ObservationValue`.
 - **DSTU2.** `@types/fhir` and `@smile-cdr/fhirts` cover it.
@@ -118,7 +117,7 @@ What the more downloaded packages have that this one does not, from a review on 
 - **Compile cost.** The highest of the three measured (above).
 - **Track record.** Version 0.1, seven weeks old, one maintainer.
 
-Closed by the same review, not yet released: one import for several types (`health-types/R4`), `ResourceType` and `ExtractResource<K>`, three fields that were stricter than the specification, and `health-types/R4/compat`, which has every type under the name `@types/fhir` gives it (D25 to D27 in [decisions.md](decisions.md)).
+Closed by the same review, not yet released: one import for several types (`health-types/R4`), `ResourceType` and `ExtractResource<K>`, three fields that were stricter than the specification, `health-types/R4/compat`, which has every type under the name `@types/fhir` gives it, and typed references (D25 to D28 in [decisions.md](decisions.md)).
 
 ## Differences from @types/fhir
 
@@ -187,13 +186,13 @@ Resources and datatypes have the same names in both packages. Nested types do no
 
 [`@medplum/fhirtypes`](https://www.npmjs.com/package/@medplum/fhirtypes) is the second most downloaded FHIR types package and is actively maintained. It is built for the [Medplum](https://www.medplum.com/) platform, and several of the differences below follow from that purpose. This reflects version 5.3.1 as measured on 2026-12-22 with the same method as above, and will go out of date as either package changes.
 
-**In short.** If you build on Medplum, use `@medplum/fhirtypes`: it describes what that server stores, and its typed references are a real convenience. If you exchange FHIR JSON with other systems, or need STU3, R4B or R5, `health-types` follows the published specification more closely.
+**In short.** If you build on Medplum, use `@medplum/fhirtypes`: it describes what that server stores. If you exchange FHIR JSON with other systems, or need STU3, R4B or R5, `health-types` follows the published specification more closely.
 
 | | health-types | @medplum/fhirtypes 5.3.1 |
 |---|---|---|
 | Releases | STU3, R4, R4B, R5 | R4 |
 | Minimum TypeScript | 4.9 | 5.0 (the index uses `export type *`) |
-| Reference targets | `Reference`, not typed by target | `Reference<Patient \| Group>`: the allowed targets are part of the type |
+| Reference targets | `Reference<'Patient' \| 'Group'>`: the names of the allowed targets; a plain `Reference` is accepted everywhere | `Reference<Patient \| Group>`: the target types; a plain `Reference` is not accepted where targets are named |
 | `Bundle<Patient>` | Yes | Yes |
 | Helper types | `ResourceList`, `ResourceType`, `ExtractResource<K>` | `Resource`, `ResourceType`, `ExtractResource<K>`, and a union per choice element such as `ObservationValue` |
 | Primitive extensions (`_birthDate`, `_family`, …) | Modelled on every primitive | Not modelled; a literal that uses one is an error |
