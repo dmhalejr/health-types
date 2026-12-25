@@ -23,10 +23,10 @@ model              generator/model.ts       one DefinitionModel per definition (
    |
 emit               generator/emit.ts        DefinitionModel -> TypeScript text
    |
-write              generator/index.ts       one file per type, in a staging folder, then swapped in
+write              generator/index.ts       one file per type, or two per release (the package), in a staging folder, then swapped in
 ```
 
-`prepare()` in `generator/index.ts` runs the derivation steps for one release and returns the schema definitions plus the derived inputs (`bindings`, `required`, `alignment`, and `references`, the target names of each reference from `references.ts`). `generate()` is `prepare()` followed by the writing step, which for a whole release also writes its entry points (`index`, from `emitIndex`, and `compat`, from `emitCompat` and the names in `docs/migrating-from-types-fhir.json`); tests switch one input off at a time through `prepare()`.
+`prepare()` in `generator/index.ts` runs the derivation steps for one release and returns the schema definitions plus the derived inputs (`bindings`, `required`, `alignment`, and `references`, the target names of each reference from `references.ts`). `generate()` is `prepare()` followed by the writing step, which for a whole release also writes its entry points (`index`, from `emitIndex`, and `compat`, from `emitCompat` and the names in `docs/migrating-from-types-fhir.json`); tests switch one input off at a time through `prepare()`. Written as `.d.ts`, a whole release is two files: `generateBundle()` writes the datatypes (`sharedNames` in `refs.ts`: what no resource owns and that refers to no resource) into `datatypes.d.ts`, every other definition into `index.d.ts`, which imports and re-exports the first (`emitBundle`), and a re-export of its name into each type's own file (`emitReexport`); `compat` re-exports from `index` (`emitBundleCompat`).
 
 ## The model
 

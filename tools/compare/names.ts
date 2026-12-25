@@ -135,7 +135,8 @@ const mapRelease = (
   const ours = readdirSync(ourDirectory)
     .filter(
       (name: string) =>
-        name.endsWith('.d.ts') && !['index.d.ts', 'compat.d.ts'].includes(name),
+        name.endsWith('.d.ts') &&
+        !['index.d.ts', 'compat.d.ts', 'datatypes.d.ts'].includes(name),
     )
     .map((name: string) => name.slice(0, -'.d.ts'.length));
   const theirs = [

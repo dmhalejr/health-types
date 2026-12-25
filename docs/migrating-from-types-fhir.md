@@ -10,7 +10,7 @@ This is a real cost. Nearly every nested type has a different name, and there is
 // before: one module per release, or the ambient fhir4 namespace
 import type { Patient, Bundle } from 'fhir/r4';
 
-// after: one module per type
+// after: one module per type, or all of them from 'health-types/R4'
 import type { Patient } from 'health-types/R4/Patient';
 import type { Bundle } from 'health-types/R4/Bundle';
 ```
@@ -82,5 +82,4 @@ Checked against `@types/fhir` 0.0.44: of the names it exports, all 491 of STU3 r
 
 - DSTU2.
 - The ambient `fhir4.` style namespaces: `import type * as fhir4 from 'health-types/R4/compat'` replaces them, one import per file.
-- A single small declaration file: this package loads one file per type, and compiles somewhat slower (see the [compile cost](comparison.md#measured)).
 - A package that other libraries already use in their own types. A library that exposes `fhir4.Patient` gives you that type. Measured (`npm run compare:interop`, [interop.json](interop.json)): every R4 resource of this package can be passed where the `@types/fhir` type is expected without a cast, and almost none the other way, because their `contained` is a base `Resource`. Expect a cast on what such a library returns, and none on what you hand it.

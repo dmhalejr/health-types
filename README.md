@@ -3,7 +3,7 @@
 TypeScript types for the HL7® FHIR® standard, generated from HL7's own definitions. Four releases: **STU3**, **R4**, **R4B** and **R5**.
 
 - **Types only.** No runtime code, no dependencies; install it as a dev dependency.
-- **One file per type**, imported by name or together from the release (`health-types/R4`), and one release at a time: importing from `R4` never loads STU3, R4B or R5. A datatype such as `HumanName` loads only the few files it needs; any resource loads its whole release, because `contained` can hold every other resource.
+- **One import path per type**, or several types together from the release (`health-types/R4`), and one release at a time: importing from `R4` never loads STU3, R4B or R5. Each release is two declaration files that every path leads to: a small one of datatypes, and the resources. A datatype such as `HumanName` loads only the first.
 - **Documented.** Every property carries the description from the specification as JSDoc.
 - **Faithful to the specification, not just to its JSON Schema.** Required fields, coded values and the set of properties come from the structure definitions and value sets that HL7 publishes next to the schema (see [What the types say](#what-the-types-say)).
 - **Measured.** These types and two other FHIR type packages were checked against HL7's official examples, clinical data and invalid resources: see [Which package?](#which-package) and [docs/comparison.md](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.md).
@@ -39,7 +39,7 @@ The import path is `health-types/<VERSION>/<TypeName>`:
 | `health-types/R4B/…` | 4.3.0 | 679 |
 | `health-types/R5/…` | 5.0.0 | 836 |
 
-Or import several types at once from the release itself, `health-types/<VERSION>`. That entry point also has two helpers: `ResourceType`, the name of every resource, and `ExtractResource<K>`, the resource with a given name. It loads the whole release, as any resource does; to load only a datatype's few files, import the datatype by its own path.
+Or import several types at once from the release itself, `health-types/<VERSION>`. That entry point also has two helpers: `ResourceType`, the name of every resource, and `ExtractResource<K>`, the resource with a given name. For a resource, both ways of importing cost the compiler the same: every resource path of a release resolves to the same file. A datatype's own path (`health-types/R4/HumanName`) loads only the datatypes, about a tenth of the release.
 
 ```ts
 import type {
@@ -232,6 +232,10 @@ This package and the two most downloaded FHIR type packages on npm. Which one fi
 - **You already use [`@types/fhir`](https://www.npmjs.com/package/@types/fhir), or libraries written against it:** stay, or move one file at a time: `health-types/R4/compat` keeps their type names. A resource typed by this package can be passed where the `@types/fhir` type is expected (every R4 resource, without a cast), but not the other way round: their `contained` is a base `Resource`, so what such a library returns needs a cast.
 - **A new project that builds resources with contained resources or primitive extensions, or that needs R4B or R5:** this package fits best. On R5, `@types/fhir` 0.0.44 accepted 85.0% of HL7's official examples and this package 99.9%; 67 of the difference are lists of resource names that are out of date there, which we reported.
 
+**With a client library.** [`fhirclient`](https://www.npmjs.com/package/fhirclient) takes the resource type as a parameter (`client.request<Patient>(url)`), so these types work there without a cast. [`fhir-kit-client`](https://www.npmjs.com/package/fhir-kit-client) and `@medplum/core` need a cast with this package, and the same cast with `@types/fhir`; [the comparison](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.md#passing-resources-between-packages) has each call that was compiled.
+
+**For a security or procurement review.** The package is declarations only: no JavaScript, no dependencies, no install scripts, nothing in a built application. Releases are published by GitHub Actions with npm provenance and can be rebuilt byte for byte from their tag. It has one maintainer; [docs/security-and-continuity.md](https://github.com/dmhalejr/health-types/blob/master/docs/security-and-continuity.md) has the commands to check all of this and what depending on it means if maintenance stops.
+
 `@types/fhir` and `@medplum/fhirtypes` are used far more widely than this package, which was first published in November 2026 (npm, measured 2026-12-22; the figures move from week to week):
 
 | Package | Weekly downloads | First published |
@@ -251,7 +255,7 @@ How the three differ on R4, the release all of them cover:
 | Typed references | Yes, by name: `Reference<'Patient'>` | No | Yes, by type: `Reference<Patient>` |
 | `ResourceType` and `ExtractResource<K>` | Yes, from `health-types/R4` | No | Yes |
 | Fields outside the specification | None | None | Medplum's own (`meta.project`, …) |
-| Compile cost over no FHIR types, one file | 115 ms | 46 ms | 95 ms |
+| Compile cost over no FHIR types, one file | 55 ms | 46 ms | 97 ms |
 
 On strictness the three are close: on R4 they reject the same deliberately invalid resources, except that `@types/fhir` accepts a contained resource with an unknown `resourceType`, and none of them catches two `value[x]` at once. Each also has things the table leaves out, such as the base `Resource` interface and `fhir4.` namespaces of `@types/fhir`.
 

@@ -1,6 +1,13 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import type * as TypeScript from 'typescript';
+import {
+  CLIENT_LIBRARIES,
+  ClientLibrary,
+  ClientReport,
+  clientTable,
+  measureClients,
+} from './clients';
 import { installProject } from './index';
 import {
   ComparedPackage,
@@ -45,13 +52,19 @@ export interface InteropReport {
   typescript: string;
   method: string[];
   results: InteropResult[];
+  /** Calls to FHIR client libraries, compiled with each package's types. */
+  clients: ClientReport;
 }
 
-/** Names of the members of a generated union, read from its imports. */
+/** Names of the members of the resource union, read from the release's declarations. */
 export const unionMembers = (source: string): string[] =>
-  [...source.matchAll(/^import type \{ (\w+) \} from/gm)].map(
-    (match: RegExpMatchArray) => match[1],
-  );
+  (
+    /^export type ResourceList =\n((?: {2}\| \w+;?\n)+)/m.exec(source)?.[1] ??
+    ''
+  )
+    .split('\n')
+    .filter(Boolean)
+    .map((line: string) => line.replace(/[ |;]/g, ''));
 
 /** One function per resource and direction; an error on its line is a resource that does not convert. */
 export const interopSource = (
@@ -171,7 +184,7 @@ export const measureInterop = (
                 OWN,
                 'generated',
                 release,
-                'ResourceList.d.ts',
+                'index.d.ts',
               ),
               'utf-8',
             ),
@@ -223,7 +236,13 @@ export const interopTable = (results: InteropResult[]): string =>
 
 if (require.main === module) {
   const log = (message: string) => console.log(message);
-  const app = installProject(join(root, 'data'), log);
+  const app = installProject(
+    join(root, 'data'),
+    log,
+    CLIENT_LIBRARIES.map(
+      ({ name, version }: ClientLibrary) => `${name}@${version}`,
+    ),
+  );
 
   try {
     const report: InteropReport = {
@@ -234,8 +253,10 @@ if (require.main === module) {
         'A resource counts as assignable when that function compiles without a cast. This is about values that already have a type, such as the result of a library call, not object literals.',
         'The reason is the innermost line of the compiler error for each resource that is not assignable; the five most frequent are kept.',
         'The other packages are the versions pinned in tools/compare/packages.ts; this package is the repository as built at the time of the run.',
+        'For the client libraries pinned in tools/compare/clients.ts, each call is one line that returns or takes the Patient or Bundle of a type package, compiled the same way. "withoutCast" is true when that line compiles.',
       ],
       results: measureInterop(app, log),
+      clients: measureClients(app, log),
     };
 
     writeFileSync(
@@ -243,6 +264,7 @@ if (require.main === module) {
       `${JSON.stringify(report, null, 2)}\n`,
     );
     console.log(interopTable(report.results));
+    console.log(`\n${clientTable(report.clients)}`);
   } finally {
     rmSync(app, { recursive: true, force: true });
   }

@@ -13,9 +13,13 @@ import { deriveCodeBindings, toBindingMap } from './bindings';
 import { deriveRequired } from './cardinality';
 import {
   COMPAT_NAME,
+  DATATYPES_NAME,
+  emitBundle,
+  emitBundleCompat,
   emitCompat,
   emitDefinition,
   emitIndex,
+  emitReexport,
   EmitOptions,
   INDEX_HELPERS,
   INDEX_NAME,
@@ -34,9 +38,9 @@ import {
   objectDefinitionNames,
 } from './model';
 import { deriveReferenceTargets } from './references';
-import { collectRefs } from './refs';
+import { collectRefs, sharedNames } from './refs';
 import { loadSpec } from './spec-index';
-import { PropertyModel } from './types';
+import { DefinitionModel, PropertyModel } from './types';
 
 export interface GenerateTypesOptions extends EmitOptions, ModelOptions {
   /** File extension: `.d.ts` for the published package (default `.ts`). */
@@ -233,12 +237,86 @@ export const generateTypes = (
   return names;
 };
 
+/**
+ * Writes a whole release as two files and a file per type that re-exports its
+ * name from one of them, so `health-types/R4/Patient` still resolves. The
+ * datatypes are `<outDir>/datatypes<extension>`, which imports nothing; the
+ * rest is `<outDir>/index<extension>`, which re-exports the datatypes. A
+ * release without a resource union is `index` alone. Returns the names
+ * written, sorted.
+ */
+export const generateBundle = (
+  definitions: Definitions,
+  outDir: string,
+  {
+    bindings,
+    open,
+    references,
+    required,
+    alignment,
+    lineWidth,
+    extension = '.ts',
+  }: Omit<GenerateTypesOptions, 'only'> = {},
+): string[] => {
+  const names = objectDefinitionNames(definitions).sort();
+  const union = entryResourceUnion(definitions);
+  const models = names.map((name: string) =>
+    buildDefinitionModel(name, definitions, {
+      bindings,
+      open,
+      references,
+      required,
+      alignment,
+    }),
+  );
+  const shared = new Set(sharedNames(models, union));
+  const write = (name: string, source: string): void =>
+    writeFileSync(join(outDir, `${name}${extension}`), source);
+
+  mkdirSync(outDir, { recursive: true });
+  names.forEach((name: string) =>
+    write(
+      name,
+      emitReexport(name, shared.has(name) ? DATATYPES_NAME : INDEX_NAME),
+    ),
+  );
+
+  if (shared.size > 0) {
+    write(
+      DATATYPES_NAME,
+      emitBundle(
+        models.filter((model: DefinitionModel) => shared.has(model.name)),
+        undefined,
+        { lineWidth },
+      ),
+    );
+  }
+
+  write(
+    INDEX_NAME,
+    emitBundle(
+      models.filter((model: DefinitionModel) => !shared.has(model.name)),
+      union,
+      { lineWidth },
+      [...shared],
+    ),
+  );
+
+  return names;
+};
+
 export interface GenerateOptions extends EmitOptions {
   version: string;
   /** Only these definitions (and what they import); default all. */
   resources?: string[];
   /** Write `.d.ts` files, as in the published package (default `.ts`). */
   extension?: '.ts' | '.d.ts';
+  /**
+   * Write the release as one file with a re-export per type, which the
+   * compiler loads faster than a file per type. Default: when writing `.d.ts`
+   * files for a whole release, as the published package is.
+   */
+  bundle?: boolean;
   /** Empty `<out>/<version>` first, so files of an earlier run do not linger. */
   clean?: boolean;
   /** Directory the retriever downloaded schemas into (default `data`). */
@@ -370,11 +448,18 @@ export const generate = ({
   resources,
   clean = false,
   extension,
+  bundle = extension === '.d.ts' && !resources,
   aliasFile,
 }: GenerateOptions): string[] => {
   if (resources && resources.length === 0) {
     throw new Error(
       'No resources given: name at least one, or leave resources out to generate everything',
+    );
+  }
+
+  if (bundle && resources) {
+    throw new Error(
+      'A subset of a release cannot be written as one file: leave resources or bundle out',
     );
   }
 
@@ -384,17 +469,21 @@ export const generate = ({
   if (resources) closureOf(resources, definitions, options); // fail before writing anything
 
   const write = (dir: string): string[] => {
-    const names = generateTypes(definitions, dir, {
-      ...options,
-      lineWidth,
-      only: resources,
-      extension,
-    });
+    const names = bundle
+      ? generateBundle(definitions, dir, { ...options, lineWidth, extension })
+      : generateTypes(definitions, dir, {
+          ...options,
+          lineWidth,
+          only: resources,
+          extension,
+        });
 
     // The entry point belongs to a whole release; a subset is a set of files.
     if (!resources) {
       const reserved = names.filter((name: string) =>
-        [INDEX_NAME, COMPAT_NAME, ...INDEX_HELPERS].includes(name),
+        [INDEX_NAME, COMPAT_NAME, DATATYPES_NAME, ...INDEX_HELPERS].includes(
+          name,
+        ),
       );
 
       if (reserved.length > 0) {
@@ -405,10 +494,12 @@ export const generate = ({
         );
       }
 
-      writeFileSync(
-        join(dir, `${INDEX_NAME}${extension ?? '.ts'}`),
-        emitIndex(names, entryResourceUnion(definitions)),
-      );
+      if (!bundle) {
+        writeFileSync(
+          join(dir, `${INDEX_NAME}${extension ?? '.ts'}`),
+          emitIndex(names, entryResourceUnion(definitions)),
+        );
+      }
 
       const known =
         aliasFile === false ? undefined : loadAliases(version, aliasFile);
@@ -416,11 +507,13 @@ export const generate = ({
       if (known) {
         writeFileSync(
           join(dir, `${COMPAT_NAME}${extension ?? '.ts'}`),
-          emitCompat(
-            names,
-            usableAliases(known, names).aliases,
-            entryResourceUnion(definitions),
-          ),
+          bundle
+            ? emitBundleCompat(usableAliases(known, names).aliases)
+            : emitCompat(
+                names,
+                usableAliases(known, names).aliases,
+                entryResourceUnion(definitions),
+              ),
         );
       }
     }

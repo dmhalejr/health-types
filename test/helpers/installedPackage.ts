@@ -41,7 +41,8 @@ export const installPackage = (
       extension: '.d.ts',
     });
     files[version] = readdirSync(join(pkg, 'generated', version)).filter(
-      (file: string) => !['index.d.ts', 'compat.d.ts'].includes(file),
+      (file: string) =>
+        !['index.d.ts', 'compat.d.ts', 'datatypes.d.ts'].includes(file),
     ).length;
   });
   ['package.json', 'LICENSE', 'README.md'].forEach((file: string) =>

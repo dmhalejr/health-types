@@ -52,14 +52,14 @@ R4, the release all three cover, by kind of change (rejected of tried):
 | `@types/fhir` 0.0.44 | 221 of 228 accepted; 6 of 9 kinds rejected | 39 of 44 accepted; 6 of 9 kinds rejected | 306 of 326 accepted; 6 of 9 kinds rejected |
 | `@medplum/fhirtypes` 5.3.1 | 226 of 228 accepted; 7 of 9 kinds rejected | 33 of 44 accepted; 7 of 9 kinds rejected | 326 of 326 accepted; 7 of 9 kinds rejected |
 
-**Compile cost.** What it costs the compiler to check the same R4 code against each package: one file that uses `Patient`, and 224 US Core examples as 224 files. The first row is the same files with no FHIR types, which every other row includes. Median of five runs with the fastest and slowest, on one machine (Apple M4): compare the rows with each other, not with your own machine.
+**Compile cost.** What it costs the compiler to check the same R4 code against each package: one file that uses `Patient`, and 224 US Core examples as 224 files. The first row is the same files with no FHIR types, which every other row includes. Median of five runs with the fastest and slowest, on one machine (Apple M4), measured 2026-12-25 with this repository as built that day: compare the rows with each other, not with your own machine.
 
 | Package | `one-resource` | `us-core-examples` | Loaded |
 |---|---|---|---|
-| No FHIR types | 156 ms (153–161), 64 MB | 268 ms (263–284), 106 MB | |
-| `health-types` | 271 ms (267–279), 95 MB | 413 ms (411–416), 124 MB | 660 file(s), 46,361 lines |
-| `@types/fhir` | 202 ms (200–203), 85 MB | 355 ms (352–357), 115 MB | 1 file(s), 35,029 lines |
-| `@medplum/fhirtypes` | 251 ms (250–253), 89 MB | 393 ms (392–398), 119 MB | 220 file(s), 79,791 lines |
+| No FHIR types | 157 ms (154–161), 64 MB | 270 ms (268–274), 106 MB | |
+| `health-types` | 212 ms (209–218), 89 MB | 364 ms (363–367), 118 MB | 3 file(s), 42,719 lines |
+| `@types/fhir` | 203 ms (202–207), 85 MB | 360 ms (356–363), 115 MB | 1 file(s), 35,029 lines |
+| `@medplum/fhirtypes` | 254 ms (253–258), 89 MB | 401 ms (398–412), 119 MB | 220 file(s), 79,791 lines |
 
 How to read them:
 
@@ -70,7 +70,7 @@ How to read them:
 - **Where `@medplum/fhirtypes` differs.** Its rejected clinical resources (13) and 61 of its rejected R4 examples use primitive extensions (`_birthDate`), which it leaves out by design. Both packages type references by target; it names the target types (`Reference<Patient>`), this package their names (`Reference<'Patient'>`).
 - **Why 7 of 9 kinds on the clinical data and 6 of 9 on the R4 examples.** The two invalid codes that every package accepts do not occur in the smaller sets.
 - **The clinical data is small and R4 only.** 598 resources. The implementation guide examples are written by hand to be valid, and the Synthea records are generated from one template per resource type, so the 326 resources are closer to 20 shapes. None of it comes from a production system. The 20 Synthea resources `@types/fhir` rejects are all `ExplanationOfBenefit`, the only type there with a contained resource.
-- **This package costs the compiler the most.** Over the row with no FHIR types, it adds about 115 ms for a single file, against 46 ms for `@types/fhir` and 95 ms for `@medplum/fhirtypes`; for the 224 files it adds about 145 ms, against 87 and 125. It loads the whole release for any resource. Both scenarios are object literals; code that narrows or passes around `ResourceList`, large Bundles and editor responsiveness are not measured.
+- **Compile cost is close to `@types/fhir`.** Over the row with no FHIR types, this package adds about 55 ms for a single file, against 46 ms for `@types/fhir` and 97 ms for `@medplum/fhirtypes`; for the 224 files it adds about 94 ms, against 90 and 131. Version 0.1.7, with one file per type (660 for R4), added about 115 and 145 ms on the same machine; each release is now two files, the datatypes and the resources ([D29](decisions.md)). A resource loads both; a datatype imported by its own path loads only the datatypes (4,273 of R4's 42,715 lines), which is not in the table. Both scenarios are object literals; code that narrows or passes around `ResourceList`, large Bundles and editor responsiveness are not measured.
 - **A rejected example is not always a fault of the types.** 198 R4 examples and 174 STU3 examples omit a field the specification requires, and are rejected by every package.
 - **The official examples are mostly conformance resources.** In R4, 63% are `ValueSet`, `StructureDefinition` or `CodeSystem`. HL7's STU3 download has no clinical resources at all (10 resource types), so the STU3 columns say little about `Patient` or `Observation`.
 - **What is not measured.** Data parsed at run time, nested elements (every change is at the top level or in an added contained resource), and data from production systems. How the types work with libraries written against `@types/fhir` is measured [below](#passing-resources-between-packages).
@@ -80,7 +80,7 @@ How to read them:
 
 ## Passing resources between packages
 
-A library typed against another package gives and takes that package's types. For every resource of a release, a function that takes one package's type and returns it as the other's was compiled, once in each direction (`npm run compare:interop`, [interop.json](interop.json), measured 2026-12-23 with the versions above and this repository as built that day). This is about values that already have a type, not object literals.
+A library typed against another package gives and takes that package's types. For every resource of a release, a function that takes one package's type and returns it as the other's was compiled, once in each direction (`npm run compare:interop`, [interop.json](interop.json), measured 2026-12-25 with the versions above and this repository as built that day). This is about values that already have a type, not object literals.
 
 | Package | Release | Resources in both | Ours where theirs is expected | Theirs where ours is expected |
 |---|---|---|---|---|
@@ -93,6 +93,23 @@ A library typed against another package gives and takes that package's types. Fo
 - **To `@types/fhir`: no cast.** A resource built with this package can be handed to a library written against `@types/fhir`. The four R5 exceptions are the out-of-date lists of resource names there (see below).
 - **From `@types/fhir`: a cast.** Their `contained` is a base `Resource`, which is not a member of `ResourceList`; in STU3 their coded fields are also `string`. The one resource that converts is `Binary`, which has no `contained`.
 - **`@medplum/fhirtypes`: a cast both ways.** Their `Reference.type` is a union of resource names where the specification has a URI, and they have `string` where a required binding gives a union here (`DataRequirement.type`).
+
+**With client libraries.** The table above compares types with types. A client library is the place this matters in practice, so the same R4 calls were compiled against three of them, typed once with each package's `Patient` and `Bundle` (the same run; the libraries are pinned in [clients.ts](../tools/compare/clients.ts)). "cast" means the line does not compile as written.
+
+| Library | Call | `health-types` | `@types/fhir` | `@medplum/fhirtypes` |
+|---|---|---|---|---|
+| `fhirclient` 3.0.2 | Read a resource: `client.request<Patient>(url)` | no cast | no cast | no cast |
+| `fhirclient` 3.0.2 | Read the patient in context: `client.patient.read()` | no cast | no cast | no cast |
+| `fhirclient` 3.0.2 | Search: `client.request<Bundle<Patient>>(url)` | no cast | no cast | no cast |
+| `fhirclient` 3.0.2 | Create: `client.create(patient)` | no cast | no cast | no cast |
+| `fhir-kit-client` 2.0.3 | Read a resource: `client.read({ resourceType, id })` | cast | cast | cast |
+| `fhir-kit-client` 2.0.3 | Create: `client.create({ resourceType, body: patient })` | cast | cast | cast |
+| `@medplum/core` 5.3.1 | Read a resource: `medplum.readResource('Patient', id)` | cast | cast | no cast |
+| `@medplum/core` 5.3.1 | Create: `medplum.createResource(patient)` | cast | cast | no cast |
+
+- **The two general clients have their own resource types, not a type package's.** `fhirclient` takes the type as a parameter and otherwise uses a loose resource of its own, so any package works. `fhir-kit-client` takes and returns a `Record<string, unknown>` with a `resourceType`, which no interface is assignable to: every package needs `as Patient` on what it returns (`as unknown as Bundle<Patient>` for a search) and a spread (`{ ...patient }`) on what it is given.
+- **`@medplum/core` is typed against `@medplum/fhirtypes`.** With any other package, `@types/fhir` included, each call needs a cast. On Medplum, use its types.
+- **Three libraries, two resources, eight calls.** It does not cover component libraries, servers, or libraries that expose `fhir4.` types in their own signatures; for those the first table applies, and a resource of this package goes in without a cast.
 
 ## Where this package is behind
 
@@ -114,10 +131,9 @@ What the more downloaded packages have that this one does not, from a review on 
 - **A union per choice element.** `@medplum/fhirtypes` exports types such as `ObservationValue`.
 - **DSTU2.** `@types/fhir` and `@smile-cdr/fhirts` cover it.
 - **Run-time validation.** Two of the packages above ship validators with their types. This package is types only, by decision (D9).
-- **Compile cost.** The highest of the three measured (above).
-- **Track record.** Version 0.1, seven weeks old, one maintainer.
+- **Track record.** Version 0.1, seven weeks old, one maintainer. [security-and-continuity.md](security-and-continuity.md) describes what limits the consequences: no code and no dependencies, signed and reproducible releases, and a measured way back to `@types/fhir`.
 
-Closed by the same review, not yet released: one import for several types (`health-types/R4`), `ResourceType` and `ExtractResource<K>`, three fields that were stricter than the specification, `health-types/R4/compat`, which has every type under the name `@types/fhir` gives it, and typed references (D25 to D28 in [decisions.md](decisions.md)).
+Closed by the same review, not yet released: one import for several types (`health-types/R4`), `ResourceType` and `ExtractResource<K>`, three fields that were stricter than the specification, `health-types/R4/compat`, which has every type under the name `@types/fhir` gives it, typed references, and compile cost, which was the highest of the three measured and is now within a few milliseconds of `@types/fhir` (D25 to D29 in [decisions.md](decisions.md)).
 
 ## Differences from @types/fhir
 
@@ -135,7 +151,7 @@ Differences in design:
 | Base `Resource` and `DomainResource` interfaces | STU3 only; `ResourceList` otherwise | All releases |
 | Optional properties | `name?: T` | `name?: T \| undefined`, which also allows an explicit `undefined` under `exactOptionalPropertyTypes` |
 | STU3 coded fields with a required binding | Unions of their codes | `string` |
-| Layout | One file per type and an entry point per release (`health-types/R4`); a project loads the release it imports | One file per release; all are loaded where `@types` packages are included automatically |
+| Layout | Two files per release (datatypes, resources), reached through a path per type (`health-types/R4/Patient`) or the release's entry point (`health-types/R4`); a project loads the release it imports, and only its datatypes if that is all it imports | One file per release; all are loaded where `@types` packages are included automatically |
 
 Places where the two disagreed about the specification when measured. These are the kind of thing generated types get wrong on either side, each has been reported to DefinitelyTyped, and they may since have been fixed:
 
