@@ -722,7 +722,7 @@
   "packages": [
     {
       "name": "health-types",
-      "version": "0.1.7",
+      "version": "0.2.0",
       "source": "workspace",
       "commit": "be6020b",
       "adoption": {

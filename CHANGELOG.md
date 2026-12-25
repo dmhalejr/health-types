@@ -1,8 +1,10 @@
 # Changelog
 
-Versions follow [semantic versioning](https://semver.org/); until 1.0 every release bumps the patch number (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
+Versions follow [semantic versioning](https://semver.org/); until 1.0 a release bumps the patch number, or the minor number when the output rules or the import paths change (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
 
-## Unreleased
+## 0.2.0 (2026-12-25)
+
+A minor version: the output rules and the layout of the published files change. Every import path of 0.1.7 still resolves.
 
 Changes to the types:
 

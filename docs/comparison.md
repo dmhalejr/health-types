@@ -18,7 +18,7 @@ First, how widely each package is used, from npm on 2026-12-22. This is the larg
 
 | Package | DSTU2 (2677) | STU3 (1664) | R4 (2911) | R4B (3022) | R5 (2824) |
 |---|---|---|---|---|---|
-| `health-types` 0.1.7 | n/a (no types) | 89.5% | 93.1% | 99.2% | 99.9% |
+| `health-types` 0.2.0 | n/a (no types) | 89.5% | 93.1% | 99.2% | 99.9% |
 | `@types/fhir` 0.0.44 | 78.6% | 89.5% | 87.0% | 89.0% | 85.0% |
 | `@medplum/fhirtypes` 5.3.1 | n/a (no types) | n/a (no types) | 90.7% | n/a (no types) | n/a (no types) |
 
@@ -26,13 +26,13 @@ First, how widely each package is used, from npm on 2026-12-22. This is the larg
 
 | Package | STU3 (112) | R4 (1421) | R4B (1467) | R5 (1624) |
 |---|---|---|---|---|
-| `health-types` 0.1.7 | 7 of 8 kinds | 6 of 9 kinds | 6 of 9 kinds | 6 of 9 kinds |
+| `health-types` 0.2.0 | 7 of 8 kinds | 6 of 9 kinds | 6 of 9 kinds | 6 of 9 kinds |
 | `@types/fhir` 0.0.44 | 5 of 8 kinds | 5 of 9 kinds | 5 of 9 kinds | 5 of 9 kinds |
 | `@medplum/fhirtypes` 5.3.1 | n/a (no types) | 6 of 9 kinds | n/a (no types) | n/a (no types) |
 
 R4, the release all three cover, by kind of change (rejected of tried):
 
-| Change | `health-types` 0.1.7 | `@types/fhir` 0.0.44 | `@medplum/fhirtypes` 5.3.1 |
+| Change | `health-types` 0.2.0 | `@types/fhir` 0.0.44 | `@medplum/fhirtypes` 5.3.1 |
 |---|---|---|---|
 | `unknown-property` | 215 of 215 | 215 of 215 | 215 of 215 |
 | `wrong-primitive-type` | 215 of 215 | 215 of 215 | 215 of 215 |
@@ -48,7 +48,7 @@ R4, the release all three cover, by kind of change (rejected of tried):
 
 | Package | US Core 8.0.1 (228) | International Patient Summary 2.0.1 (44) | Synthea sample data, November 2021 (326) |
 |---|---|---|---|
-| `health-types` 0.1.7 | 228 of 228 accepted; 7 of 9 kinds rejected | 44 of 44 accepted; 7 of 9 kinds rejected | 326 of 326 accepted; 7 of 9 kinds rejected |
+| `health-types` 0.2.0 | 228 of 228 accepted; 7 of 9 kinds rejected | 44 of 44 accepted; 7 of 9 kinds rejected | 326 of 326 accepted; 7 of 9 kinds rejected |
 | `@types/fhir` 0.0.44 | 221 of 228 accepted; 6 of 9 kinds rejected | 39 of 44 accepted; 6 of 9 kinds rejected | 306 of 326 accepted; 6 of 9 kinds rejected |
 | `@medplum/fhirtypes` 5.3.1 | 226 of 228 accepted; 7 of 9 kinds rejected | 33 of 44 accepted; 7 of 9 kinds rejected | 326 of 326 accepted; 7 of 9 kinds rejected |
 
@@ -133,7 +133,7 @@ What the more downloaded packages have that this one does not, from a review on 
 - **Run-time validation.** Two of the packages above ship validators with their types. This package is types only, by decision (D9).
 - **Track record.** Version 0.1, seven weeks old, one maintainer. [security-and-continuity.md](security-and-continuity.md) describes what limits the consequences: no code and no dependencies, signed and reproducible releases, and a measured way back to `@types/fhir`.
 
-Closed by the same review, not yet released: one import for several types (`health-types/R4`), `ResourceType` and `ExtractResource<K>`, three fields that were stricter than the specification, `health-types/R4/compat`, which has every type under the name `@types/fhir` gives it, typed references, and compile cost, which was the highest of the three measured and is now within a few milliseconds of `@types/fhir` (D25 to D29 in [decisions.md](decisions.md)).
+Closed by the same review, in 0.2.0: one import for several types (`health-types/R4`), `ResourceType` and `ExtractResource<K>`, three fields that were stricter than the specification, `health-types/R4/compat`, which has every type under the name `@types/fhir` gives it, typed references, and compile cost, which was the highest of the three measured and is now within a few milliseconds of `@types/fhir` (D25 to D29 in [decisions.md](decisions.md)).
 
 ## Differences from @types/fhir
 

@@ -28,11 +28,11 @@ The decisions that shaped the project, in the order they were made, with the rea
 | D22 | Publishing from GitHub Actions | Decided |
 | D23 | `Bundle<T>` and `Bundle_Entry<T>` take the entry's resource type | Decided |
 | D24 | Publish a reproducible comparison with other FHIR type packages | Decided |
-| D25 | An entry point per release, with `ResourceType` and `ExtractResource<K>` | Proposed: built, not yet released; revises D8 |
-| D26 | A schema enum on a binding that is not required becomes `string` | Proposed: built, not yet released |
-| D27 | A `compat` entry point with `@types/fhir`'s type names | Proposed: built, not yet released |
-| D28 | References name their targets: `Reference<'Patient' \| 'Group'>` | Proposed: built, not yet released |
-| D29 | The package has each release as two files, datatypes and resources, with a re-export per type | Proposed: built, not yet released; revises D8 |
+| D25 | An entry point per release, with `ResourceType` and `ExtractResource<K>` | Decided: released in 0.2.0; revises D8 |
+| D26 | A schema enum on a binding that is not required becomes `string` | Decided: released in 0.2.0 |
+| D27 | A `compat` entry point with `@types/fhir`'s type names | Decided: released in 0.2.0 |
+| D28 | References name their targets: `Reference<'Patient' \| 'Group'>` | Decided: released in 0.2.0 |
+| D29 | The package has each release as two files, datatypes and resources, with a re-export per type | Decided: released in 0.2.0; revises D8 |
 
 ## D1. Squash the repository history (2026-10-31)
 
@@ -146,7 +146,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 
 ## D21. Versioning and releases (2026-11-01)
 
-**Decided.** Semantic versioning, `MAJOR.MINOR.PATCH`, tags `vX.Y.Z`. Before 1.0 the project stays on `0.1.x` and each release bumps the patch number; the first is `0.1.0`. The first releases are GitHub releases carrying the tarball that `npm pack` builds, so the exact package contents can be inspected before anything is published to npm. `"private": true` stays in `package.json` until the owner decides to publish, which makes an accidental `npm publish` fail.
+**Decided.** Semantic versioning, `MAJOR.MINOR.PATCH`, tags `vX.Y.Z`. Before 1.0 the project stays on `0.1.x` and each release bumps the patch number; the first is `0.1.0`. (From 0.2.0, 2026-12-25: a release that changes the output rules or the import paths bumps the minor number; D25 to D29 were the first.) The first releases are GitHub releases carrying the tarball that `npm pack` builds, so the exact package contents can be inspected before anything is published to npm. `"private": true` stays in `package.json` until the owner decides to publish, which makes an accidental `npm publish` fail.
 
 ## D22. Publishing from GitHub Actions (2026-11-01)
 
@@ -178,7 +178,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 
 ## D25. An entry point per release, with `ResourceType` and `ExtractResource<K>` (2026-12-23)
 
-**Proposed; built, not yet released.** `health-types/R4` (and `STU3`, `R4B`, `R5`) re-exports every type of the release and declares `ResourceType` (`ResourceList['resourceType']`) and `ExtractResource<K>`. The per-type paths are unchanged and stay the way to load only a datatype's files.
+**Decided; released in 0.2.0 (2026-12-25).** `health-types/R4` (and `STU3`, `R4B`, `R5`) re-exports every type of the release and declares `ResourceType` (`ResourceList['resourceType']`) and `ExtractResource<K>`. The per-type paths are unchanged and stay the way to load only a datatype's files.
 **Why.** A review of where the package is behind the two most downloaded ones (2026-12-23) found that both let one import name several types and both give library authors the vocabulary for generic code (`read<K extends ResourceType>(type: K): ExtractResource<K>`); here each type was its own import line and the helpers had to be rebuilt by hand.
 **Revises D8.** D8 chose no index because barrel files load more than is used. D8's own later measurement removed most of that cost: any resource already loads its whole release through `contained`. The cost that remains is for code that uses datatypes only, which is why the per-type paths stay.
 **How.** `generate()` writes `index.d.ts` for a whole release (not for a `--resource` subset) and fails if HL7 ever defines a type called `index`, `ResourceType` or `ExtractResource`. `package.json` lists the four entry points before the `./*` pattern, in `exports` and in `typesVersions`: classic resolution does not look for an index file behind a mapped path, so each is named. The README's example of it is compiled against the packed package under classic and `node16` resolution; `bundler` and TypeScript 7 were not rechecked for the entry point. `export type { X } from` keeps TypeScript 4.9.
@@ -186,14 +186,14 @@ The decisions that shaped the project, in the order they were made, with the rea
 
 ## D26. A schema enum on a binding that is not required becomes `string` (2026-12-23)
 
-**Proposed; built, not yet released.** Where HL7's schema lists codes for a `code` element whose binding is extensible, preferred or an example, the generated property is `string`. Three fields: `Expression.language` (R4, R4B) and `Sequence.type` (STU3).
+**Decided; released in 0.2.0 (2026-12-25).** Where HL7's schema lists codes for a `code` element whose binding is extensible, preferred or an example, the generated property is `string`. Three fields: `Expression.language` (R4, R4B) and `Sequence.type` (STU3).
 **Why.** The types aim to accept what the specification accepts, and it accepts other codes there. Until now "the schema's own enum wins" (D12) made these three stricter than the specification; no official example happened to use another code, so the example check did not show it.
 **Found by.** Measuring conversion between packages (`npm run compare:interop`, `docs/interop.json`), which D24 listed as not measured.
 **Consequence.** Code that relied on the narrower union, for example an exhaustive `switch` over `Expression.language`, now sees `string`.
 
 ## D27. A `compat` entry point with `@types/fhir`'s type names (2026-12-23)
 
-**Proposed; built, not yet released.** `health-types/<VERSION>/compat` is the release's entry point plus one alias per type that `@types/fhir` names differently (`ClaimItemDetailSubDetail` for `Claim_SubDetail`), and `SimpleQuantity` and `MoneyQuantity` as `Quantity`. `import type * as fhir4 from 'health-types/R4/compat'` stands in for the ambient namespace.
+**Decided; released in 0.2.0 (2026-12-25).** `health-types/<VERSION>/compat` is the release's entry point plus one alias per type that `@types/fhir` names differently (`ClaimItemDetailSubDetail` for `Claim_SubDetail`), and `SimpleQuantity` and `MoneyQuantity` as `Quantity`. `import type * as fhir4 from 'health-types/R4/compat'` stands in for the ambient namespace.
 **Why.** Most downloads of a types package come from projects and libraries that already use `@types/fhir`. Moving them meant renaming 474 of 660 R4 types by hand from a JSON list; now it is a change of import path, one file at a time.
 **How.** `generate()` reads the pairs from `docs/migrating-from-types-fhir.json`, which `npm run compare:names` derives with the compiler, and writes `compat.d.ts` for a whole release. An alias is left out when its target is not generated or its name is taken; a test fails when that happens, which means the names file is stale. The file sits in the release's folder, so the existing `./*` export resolves it and the manifest is unchanged.
 **Checked.** Every name `@types/fhir` 0.0.44 exports resolves from `compat` in all four releases, except its abstract base types.
@@ -202,7 +202,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 
 ## D28. References name their targets (2026-12-23)
 
-**Proposed; built, not yet released.** `Reference` takes the names of the resources it may point at, `Reference<T extends string = any>`, and every reference element whose target profiles are resources of the release is typed with them: `Observation.subject` is `Reference<'Patient' | 'Group' | 'Device' | 'Location'>`. Measured: 546 references in STU3, 650 in R4, 638 in R4B and 728 in R5; a reference to any resource stays a plain `Reference`.
+**Decided; released in 0.2.0 (2026-12-25).** `Reference` takes the names of the resources it may point at, `Reference<T extends string = any>`, and every reference element whose target profiles are resources of the release is typed with them: `Observation.subject` is `Reference<'Patient' | 'Group' | 'Device' | 'Location'>`. Measured: 546 references in STU3, 650 in R4, 638 in R4B and 728 in R5; a reference to any resource stays a plain `Reference`.
 **Names, not types.** `Reference<Patient>`, as `@medplum/fhirtypes` writes it, would make `Reference` import the resource union, and through `Extension` every type of a release would then load the whole release. Names are strings and cost no import.
 **A symbol carries the parameter.** A type parameter nothing uses is not checked and cannot be inferred. `Reference` therefore declares `[target]?: T` under a `unique symbol` that the file does not export: no code can name or set it and no JSON has it, but `Reference<'Group'>` is no longer assignable to `Reference<'Patient'>`, and a function taking `Reference<K>` infers `K`.
 **The default is `any`.** A plain `Reference` is assignable to every typed reference and back. Code written before this change, and code that builds references without knowing the target, compiles as before; only a reference that names the wrong targets is an error. `@medplum/fhirtypes` rejects a plain `Reference` there, which is stricter and breaks existing code.
@@ -211,7 +211,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 
 ## D29. The package has each release as two files (2026-12-24)
 
-**Proposed; built, not yet released.** In the published package the types of a release are declared in two files. `generated/<VERSION>/datatypes.d.ts` has the types no resource owns and that refer to no resource (`HumanName`, `Extension`, `Timing_Repeat`: 54 of R4's 660); it imports nothing. `generated/<VERSION>/index.d.ts` has the rest, imports the datatypes and re-exports them. Each type keeps its own file, which is one line, `export type { Patient } from './index';` or `export type { HumanName } from './datatypes';`, and `compat.d.ts` re-exports from `index`. Every import path of 0.1.7 resolves as before, to the same types.
+**Decided; released in 0.2.0 (2026-12-25).** In the published package the types of a release are declared in two files. `generated/<VERSION>/datatypes.d.ts` has the types no resource owns and that refer to no resource (`HumanName`, `Extension`, `Timing_Repeat`: 54 of R4's 660); it imports nothing. `generated/<VERSION>/index.d.ts` has the rest, imports the datatypes and re-exports them. Each type keeps its own file, which is one line, `export type { Patient } from './index';` or `export type { HumanName } from './datatypes';`, and `compat.d.ts` re-exports from `index`. Every import path of 0.1.7 resolves as before, to the same types.
 **Why.** Compile cost was the one measure on which this package was the worst of the three compared. With a file per type, R4 `Patient` loaded 660 files and added about 115 ms over a program with no FHIR types, against 46 ms for `@types/fhir`, which is one file. Most of that was opening and resolving files, not checking types. Measured 2026-12-25 (UTC) on the same machine: 55 ms in this layout, against 46 ms for `@types/fhir` and 97 ms for `@medplum/fhirtypes`; for 224 files of US Core examples, 94 ms against 90 and 131.
 **Revises D8.** D8 chose a file per type so that a consumer loads only what it uses. Its own later measurement showed that holds for datatypes only: any resource loads the whole release through `contained`. That case is kept, which is why there are two files and not one. A first build with everything in `index.d.ts` made a project that imports only `HumanName` load the release (42,660 lines for R4); the owner rejected that the same day. Datatypes never refer to a resource, so they can be a file of their own: `health-types/R4/HumanName` now loads 4,273 lines. Timed once by hand against the one-file build, 21 runs each on the same machine: a file that uses only `HumanName` added about 9 ms over no FHIR types, against 75 ms with one file; `Patient` was the same in both (75 and 78 ms). The entry point `health-types/R4` loads both files whatever is imported from it.
 **The generator's own layout is unchanged.** `npm run generate` still writes one `.ts` file per type with imports; the golden files and the `--resource` subset are as before. Two files is how a whole release is written as `.d.ts`: `generate()` does it by default then (`bundle`), and refuses it for a subset. Which types are datatypes is computed (`sharedNames`), not listed: a name outside every resource's family, dropped if it refers to anything outside the set (STU3's `DomainResource` refers to `ResourceList`, so it stays with the resources). `generate()` fails if HL7 ever defines a type called `datatypes`.

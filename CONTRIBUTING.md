@@ -75,7 +75,7 @@ tasks/             the plan and task list the work was done from
 
 ## Versions and releases
 
-The project uses semantic versioning: `MAJOR.MINOR.PATCH`. Until 1.0 it stays at `0.1.x` and every release is a patch bump (`0.1.0`, `0.1.1`, ...); a change to the output rules or the import paths would be a minor bump, and `1.0.0` comes when the types are declared stable. A release is a git tag `vX.Y.Z` that matches `package.json`, with the tarball from `npm pack` (`health-types-X.Y.Z.tgz`) attached to a GitHub release. Pushing the tag starts two workflows. `release.yml` checks the tag against `package.json`, runs the full checks, publishes to npm with provenance and creates the GitHub release. The official-examples workflow runs alongside it and does not block publishing, so read its result before announcing a release.
+The project uses semantic versioning: `MAJOR.MINOR.PATCH`. Until 1.0 a release is a patch bump (`0.1.0`, `0.1.1`, ...) unless it changes the output rules or the import paths, which is a minor bump (`0.2.0` was the first), and `1.0.0` comes when the types are declared stable. A release is a git tag `vX.Y.Z` that matches `package.json`, with the tarball from `npm pack` (`health-types-X.Y.Z.tgz`) attached to a GitHub release. Pushing the tag starts two workflows. `release.yml` checks the tag against `package.json`, runs the full checks, publishes to npm with provenance and creates the GitHub release. The official-examples workflow runs alongside it and does not block publishing, so read its result before announcing a release.
 
 Publishing uses npm trusted publishing, so the repository holds no npm token: the package's settings on npmjs.com must trust this repository and `release.yml`. The job runs in the `release` environment, which gates publishing only if required reviewers are added to it in the repository settings.
 
@@ -109,7 +109,7 @@ The package is built by `npm pack` and `npm publish` themselves, through the `pr
 1. `npm test`, `npm run type-check`, `npm run lint`.
 2. `npm run check:examples -- --version <v>` for each of STU3, R4, R4B and R5.
 3. `npm pack --dry-run` and read the file list and size.
-4. Bump `version` in `package.json` (patch until 1.0), add the entry to `CHANGELOG.md` and commit.
+4. Bump `version` in `package.json` (patch until 1.0, or minor for a change to the output rules or the import paths), add the entry to `CHANGELOG.md` and commit.
 5. Tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` checks that the tag matches `package.json`, runs lint, type-check and the full tests on HL7's data, publishes to npm with provenance and creates the GitHub release with the tarball. The examples workflow starts on the same tag.
 
 npm publishing uses [trusted publishing](https://docs.npmjs.com/trusted-publishers): there is no npm token in the repository. One-time setup on npmjs.com, package `health-types` → Settings → Trusted Publisher: GitHub Actions, owner `dmhalejr`, repository `health-types`, workflow `release.yml`. Publishing by hand (`npm publish` with your own login) still works as a fallback.
