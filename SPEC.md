@@ -4,7 +4,7 @@ Status: built. The generator, the command line, the package layout and the tests
 
 ## Objective
 
-`health-types` is an npm package of TypeScript type declarations for the HL7® FHIR® standard, releases **STU3, R4, R4B and R5**, generated from the definitions HL7 publishes (the JSON Schema, the structure definitions and the value sets). One declaration file per resource, datatype and backbone element, with the specification's descriptions as JSDoc.
+`health-types` is an npm package of TypeScript type declarations for the HL7® FHIR® standard, releases **STU3, R4, R4B and R5**, generated from the definitions HL7 publishes (the JSON Schema, the structure definitions and the value sets). One import path per resource, datatype and backbone element, with the specification's descriptions as JSDoc.
 
 **Who it is for.** TypeScript developers who handle FHIR JSON and want accurate, documented types without writing them by hand or depending on a large runtime library.
 
@@ -28,7 +28,7 @@ Only `.d.ts` files: `health-types/<VERSION>/<Name>`, plus `package.json`, `LICEN
 
 | Rule | Summary | Decision |
 |---|---|---|
-| One file per type | Shared types are imported (`import type`), so recursive types work; `ResourceList` is the union of resources | D8 |
+| One import path per type | Generated as one file per type with shared types imported (`import type`), so recursive types work; published as two files per release (datatypes, resources) with a re-export per type; `ResourceList` is the union of resources | D8, D29 |
 | Required fields | Required when the schema or the specification (minimum 1) says so; choice elements stay optional | D13 |
 | Coded fields | A union when the binding is required and the code list can be enumerated (at most 400); otherwise `string` | D12 |
 | Property set | Follows the structure definitions where HL7's schema disagrees with them | D14 |

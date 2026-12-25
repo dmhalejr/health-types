@@ -1,5 +1,5 @@
 {
-  "measured": "2026-12-22",
+  "measured": "2026-12-25",
   "typescript": "5.9.3",
   "machine": "Apple M4, Node v22.23.5",
   "method": [
@@ -17,9 +17,9 @@
   },
   "baseline": {
     "one-resource": {
-      "milliseconds": 156,
+      "milliseconds": 157,
       "range": [
-        153,
+        154,
         161
       ],
       "megabytes": 64,
@@ -27,10 +27,10 @@
       "lines": 0
     },
     "us-core-examples": {
-      "milliseconds": 268,
+      "milliseconds": 270,
       "range": [
-        263,
-        284
+        268,
+        274
       ],
       "megabytes": 106,
       "files": 0,
@@ -42,24 +42,24 @@
       "name": "health-types",
       "scenarios": {
         "one-resource": {
-          "milliseconds": 271,
+          "milliseconds": 212,
           "range": [
-            267,
-            279
+            209,
+            218
           ],
-          "megabytes": 95,
-          "files": 660,
-          "lines": 46361
+          "megabytes": 89,
+          "files": 3,
+          "lines": 42719
         },
         "us-core-examples": {
-          "milliseconds": 413,
+          "milliseconds": 364,
           "range": [
-            411,
-            416
+            363,
+            367
           ],
-          "megabytes": 124,
-          "files": 660,
-          "lines": 46361
+          "megabytes": 118,
+          "files": 30,
+          "lines": 42773
         }
       }
     },
@@ -67,20 +67,20 @@
       "name": "@types/fhir",
       "scenarios": {
         "one-resource": {
-          "milliseconds": 202,
+          "milliseconds": 203,
           "range": [
-            200,
-            203
+            202,
+            207
           ],
           "megabytes": 85,
           "files": 1,
           "lines": 35029
         },
         "us-core-examples": {
-          "milliseconds": 355,
+          "milliseconds": 360,
           "range": [
-            352,
-            357
+            356,
+            363
           ],
           "megabytes": 115,
           "files": 1,
@@ -92,20 +92,20 @@
       "name": "@medplum/fhirtypes",
       "scenarios": {
         "one-resource": {
-          "milliseconds": 251,
+          "milliseconds": 254,
           "range": [
-            250,
-            253
+            253,
+            258
           ],
           "megabytes": 89,
           "files": 220,
           "lines": 79791
         },
         "us-core-examples": {
-          "milliseconds": 393,
+          "milliseconds": 401,
           "range": [
-            392,
-            398
+            398,
+            412
           ],
           "megabytes": 119,
           "files": 220,

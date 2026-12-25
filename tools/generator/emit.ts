@@ -220,6 +220,9 @@ export const emitDefinition = (
 /** File name, without extension, of the entry point of a release. */
 export const INDEX_NAME = 'index';
 
+/** File name, without extension, of the datatypes of a bundled release. */
+export const DATATYPES_NAME = 'datatypes';
+
 /** File name, without extension, of the entry point that also has `@types/fhir`'s names. */
 export const COMPAT_NAME = 'compat';
 
@@ -271,6 +274,67 @@ export const emitCompat = (
     ...Object.entries(aliases).map(
       ([alias, target]: [string, string]) =>
         `export type { ${target} as ${alias} } from './${target}';`,
+    ),
+    '',
+  ].join('\n');
+
+/**
+ * Renders a whole release as one file: every definition in `models`, without
+ * imports, and the helpers of the entry point. The compiler then reads one
+ * file for a release, not one per type, which is most of what a release costs
+ * it. Pure; no I/O.
+ */
+export const emitBundle = (
+  models: DefinitionModel[],
+  resourceUnion?: string,
+  { lineWidth = DEFAULT_LINE_WIDTH }: EmitOptions = {},
+  shared: string[] = [],
+): string =>
+  [
+    ...(shared.length > 0
+      ? [
+          'import type {',
+          ...shared.map((name: string) => `${INDENT}${name},`),
+          `} from './${DATATYPES_NAME}';`,
+          '',
+          `export * from './${DATATYPES_NAME}';`,
+          '',
+        ]
+      : []),
+    ...(models.some((model: DefinitionModel) => model.typeParameter?.brand)
+      ? [`declare const ${BRAND}: unique symbol;`, '']
+      : []),
+    ...models.flatMap((model: DefinitionModel) => [
+      ...renderDoc(model.description, ''),
+      ...renderBody(model, lineWidth),
+      '',
+    ]),
+    ...(resourceUnion
+      ? [
+          "/** The name of every resource: `'Account' | 'ActivityDefinition' | ...`. */",
+          `export type ResourceType = ${resourceUnion}['resourceType'];`,
+          '',
+          "/** The resource with the given name: `ExtractResource<'Patient'>` is `Patient`. */",
+          `export type ExtractResource<K extends ResourceType> = Extract<`,
+          `${INDENT}${resourceUnion},`,
+          `${INDENT}{ resourceType: K }`,
+          '>;',
+          '',
+        ]
+      : []),
+  ].join('\n');
+
+/** Renders the file of one type of a bundled release: its name, from the bundle. */
+export const emitReexport = (name: string, from: string = INDEX_NAME): string =>
+  `export type { ${name} } from './${from}';\n`;
+
+/** Renders the `compat` entry point of a bundled release: the bundle, and each alias from it. */
+export const emitBundleCompat = (aliases: Record<string, string>): string =>
+  [
+    `export * from './${INDEX_NAME}';`,
+    ...Object.entries(aliases).map(
+      ([alias, target]: [string, string]) =>
+        `export type { ${target} as ${alias} } from './${INDEX_NAME}';`,
     ),
     '',
   ].join('\n');

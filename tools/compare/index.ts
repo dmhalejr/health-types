@@ -130,10 +130,11 @@ export const readExamples = (directory: string): Example[] =>
       }
     });
 
-/** A project with the compared packages, this repository's types and the compiler installed. */
+/** A project with the compared packages, this repository's types and the compiler installed, and any `extra` packages (`name@version`). */
 export const installProject = (
   dataDir: string,
   log: (message: string) => void,
+  extra: string[] = [],
 ): string => {
   const app = mkdtempSync(join(tmpdir(), 'health-types-compare-'));
   const own = join(app, 'node_modules', 'health-types');
@@ -151,6 +152,7 @@ export const installProject = (
       ...PACKAGES.filter(
         ({ version }: ComparedPackage) => version !== 'workspace',
       ).map(({ name, version }: ComparedPackage) => `${name}@${version}`),
+      ...extra,
     ],
     app,
   );

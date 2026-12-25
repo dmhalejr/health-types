@@ -1,11 +1,12 @@
 {
-  "measured": "2026-12-23",
+  "measured": "2026-12-25",
   "typescript": "5.9.3",
   "method": [
     "For every resource of a release, a function that takes the type of one package and returns it as the type of the other is compiled with strict TypeScript, once in each direction.",
     "A resource counts as assignable when that function compiles without a cast. This is about values that already have a type, such as the result of a library call, not object literals.",
     "The reason is the innermost line of the compiler error for each resource that is not assignable; the five most frequent are kept.",
-    "The other packages are the versions pinned in tools/compare/packages.ts; this package is the repository as built at the time of the run."
+    "The other packages are the versions pinned in tools/compare/packages.ts; this package is the repository as built at the time of the run.",
+    "For the client libraries pinned in tools/compare/clients.ts, each call is one line that returns or takes the Patient or Bundle of a type package, compiled the same way. \"withoutCast\" is true when that line compiles."
   ],
   "results": [
     {
@@ -93,5 +94,96 @@
         }
       }
     }
-  ]
+  ],
+  "clients": {
+    "release": "R4",
+    "libraries": [
+      {
+        "name": "fhirclient",
+        "version": "3.0.2"
+      },
+      {
+        "name": "fhir-kit-client",
+        "version": "2.0.3"
+      },
+      {
+        "name": "@medplum/core",
+        "version": "5.3.1"
+      }
+    ],
+    "results": [
+      {
+        "library": "fhirclient",
+        "call": "Read a resource: `client.request<Patient>(url)`",
+        "withoutCast": {
+          "health-types": true,
+          "@types/fhir": true,
+          "@medplum/fhirtypes": true
+        }
+      },
+      {
+        "library": "fhirclient",
+        "call": "Read the patient in context: `client.patient.read()`",
+        "withoutCast": {
+          "health-types": true,
+          "@types/fhir": true,
+          "@medplum/fhirtypes": true
+        }
+      },
+      {
+        "library": "fhirclient",
+        "call": "Search: `client.request<Bundle<Patient>>(url)`",
+        "withoutCast": {
+          "health-types": true,
+          "@types/fhir": true,
+          "@medplum/fhirtypes": true
+        }
+      },
+      {
+        "library": "fhirclient",
+        "call": "Create: `client.create(patient)`",
+        "withoutCast": {
+          "health-types": true,
+          "@types/fhir": true,
+          "@medplum/fhirtypes": true
+        }
+      },
+      {
+        "library": "fhir-kit-client",
+        "call": "Read a resource: `client.read({ resourceType, id })`",
+        "withoutCast": {
+          "health-types": false,
+          "@types/fhir": false,
+          "@medplum/fhirtypes": false
+        }
+      },
+      {
+        "library": "fhir-kit-client",
+        "call": "Create: `client.create({ resourceType, body: patient })`",
+        "withoutCast": {
+          "health-types": false,
+          "@types/fhir": false,
+          "@medplum/fhirtypes": false
+        }
+      },
+      {
+        "library": "@medplum/core",
+        "call": "Read a resource: `medplum.readResource('Patient', id)`",
+        "withoutCast": {
+          "health-types": false,
+          "@types/fhir": false,
+          "@medplum/fhirtypes": true
+        }
+      },
+      {
+        "library": "@medplum/core",
+        "call": "Create: `medplum.createResource(patient)`",
+        "withoutCast": {
+          "health-types": false,
+          "@types/fhir": false,
+          "@medplum/fhirtypes": true
+        }
+      }
+    ]
+  }
 }

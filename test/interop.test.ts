@@ -13,12 +13,16 @@ import { PACKAGES } from '../tools/compare/packages';
 const root = join(__dirname, '..');
 
 describe('unionMembers', () => {
-  it('reads the members of a generated union from its imports', () => {
+  it('reads the members of the resource union from the declarations', () => {
     expect(
       unionMembers(
-        "import type { Account } from './Account';\nimport type { Patient } from './Patient';\n\nexport type ResourceList =\n  | Account\n  | Patient;\n",
+        'export interface Account {}\n\nexport type ResourceList =\n  | Account\n  | Patient;\n\nexport type Other =\n  | A;\n',
       ),
     ).toEqual(['Account', 'Patient']);
+  });
+
+  it('has none without the union', () => {
+    expect(unionMembers('export interface Account {}\n')).toEqual([]);
   });
 });
 

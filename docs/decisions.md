@@ -11,7 +11,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 | D5 | Name the package and repository `health-types` | Decided: renamed from `fhir-types` because of HL7's trademark policy |
 | D6 | Support STU3, R4, R4B and R5; exclude DSTU2 | Decided |
 | D7 | Keep the prototype's sample output until publishing | Decided |
-| D8 | One file per type, no index, shared types imported | Decided |
+| D8 | One file per type, no index, shared types imported | Decided; revised by D25 and, for the published files, D29 |
 | D9 | The package contains only type declarations | Decided |
 | D10 | `generated/` is the package, built on `prepack` | Decided |
 | D11 | Test with Vitest | Decided |
@@ -32,6 +32,7 @@ The decisions that shaped the project, in the order they were made, with the rea
 | D26 | A schema enum on a binding that is not required becomes `string` | Proposed: built, not yet released |
 | D27 | A `compat` entry point with `@types/fhir`'s type names | Proposed: built, not yet released |
 | D28 | References name their targets: `Reference<'Patient' \| 'Group'>` | Proposed: built, not yet released |
+| D29 | The package has each release as two files, datatypes and resources, with a re-export per type | Proposed: built, not yet released; revises D8 |
 
 ## D1. Squash the repository history (2026-10-31)
 
@@ -208,3 +209,12 @@ The decisions that shaped the project, in the order they were made, with the rea
 **Not done.** The `reference` string is not checked against the names (`'Patient/1'` under `Reference<'Group'>` compiles): references may be absolute URLs, `urn:uuid:` or `#contained`. `canonical` targets and R5's `CodeableReference` are not typed. A target profile that is not a resource leaves the reference plain.
 **Checked.** Unit tests, a count per release, the official examples and the comparison (unchanged counts), and conversion to `@types/fhir`.
 
+## D29. The package has each release as two files (2026-12-24)
+
+**Proposed; built, not yet released.** In the published package the types of a release are declared in two files. `generated/<VERSION>/datatypes.d.ts` has the types no resource owns and that refer to no resource (`HumanName`, `Extension`, `Timing_Repeat`: 54 of R4's 660); it imports nothing. `generated/<VERSION>/index.d.ts` has the rest, imports the datatypes and re-exports them. Each type keeps its own file, which is one line, `export type { Patient } from './index';` or `export type { HumanName } from './datatypes';`, and `compat.d.ts` re-exports from `index`. Every import path of 0.1.7 resolves as before, to the same types.
+**Why.** Compile cost was the one measure on which this package was the worst of the three compared. With a file per type, R4 `Patient` loaded 660 files and added about 115 ms over a program with no FHIR types, against 46 ms for `@types/fhir`, which is one file. Most of that was opening and resolving files, not checking types. Measured 2026-12-25 (UTC) on the same machine: 55 ms in this layout, against 46 ms for `@types/fhir` and 97 ms for `@medplum/fhirtypes`; for 224 files of US Core examples, 94 ms against 90 and 131.
+**Revises D8.** D8 chose a file per type so that a consumer loads only what it uses. Its own later measurement showed that holds for datatypes only: any resource loads the whole release through `contained`. That case is kept, which is why there are two files and not one. A first build with everything in `index.d.ts` made a project that imports only `HumanName` load the release (42,660 lines for R4); the owner rejected that the same day. Datatypes never refer to a resource, so they can be a file of their own: `health-types/R4/HumanName` now loads 4,273 lines. Timed once by hand against the one-file build, 21 runs each on the same machine: a file that uses only `HumanName` added about 9 ms over no FHIR types, against 75 ms with one file; `Patient` was the same in both (75 and 78 ms). The entry point `health-types/R4` loads both files whatever is imported from it.
+**The generator's own layout is unchanged.** `npm run generate` still writes one `.ts` file per type with imports; the golden files and the `--resource` subset are as before. Two files is how a whole release is written as `.d.ts`: `generate()` does it by default then (`bundle`), and refuses it for a subset. Which types are datatypes is computed (`sharedNames`), not listed: a name outside every resource's family, dropped if it refers to anything outside the set (STU3's `DomainResource` refers to `ResourceList`, so it stays with the resources). `generate()` fails if HL7 ever defines a type called `datatypes`.
+**The same types.** A test generates R4 in both layouts and compiles every type of one where the other's is expected, in both directions. Another loads one import of each kind and checks which files the compiler read. The symbol that carries a reference's targets (D28) is declared once, in the datatypes with `Reference`, and still not exported.
+**Checked.** That test, the package tests, the comparison (`npm run compare -- --check`, unchanged counts), the conversion to `@types/fhir` and the name map (`npm run compare:names`, unchanged). Compile cost was measured with `npm run compare:cost`. Editor responsiveness was not measured.
+**Cost.** A compiler error that names a type now shows `index` or `datatypes` as its file. `datatypes` is one more reserved name and resolves as an import path (`health-types/R4/datatypes`), which is not documented as an entry point. The package is smaller (R4: 2.36 MB, from 2.61 MB), since the imports are gone.
