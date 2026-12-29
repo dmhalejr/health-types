@@ -1,0 +1,28 @@
+# Keeps the pinned actions and the development dependencies current. The
+# published package has no dependencies, so nothing here changes what ships.
+# Security fixes arrive separately, as soon as an advisory is published.
+version: 2
+updates:
+  # The workflows pin each action to a commit; this moves the pin and the
+  # version comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      development:
+        patterns: ['*']
+        update-types: [minor, patch]
+    # A new major of the linter or the compiler is a decision, not an update.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
