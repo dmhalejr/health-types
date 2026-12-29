@@ -2,6 +2,16 @@
 
 Versions follow [semantic versioning](https://semver.org/); until 1.0 a release bumps the patch number, or the minor number when the output rules or the import paths change (see [CONTRIBUTING](CONTRIBUTING.md#versions-and-releases)).
 
+## Unreleased
+
+Security and tooling; the published types are unchanged.
+
+- Private vulnerability reporting is enabled on the repository, so the "Report a vulnerability" button `SECURITY.md` points to exists.
+- Publishing waits for the maintainer's approval: the `release` environment has a required reviewer and accepts only `v*` tags. Rulesets stop a `v*` tag from being moved or deleted, and stop force-pushes to and deletion of `master`.
+- Secret scanning with push protection, Dependabot alerts and Dependabot security updates are on. The default token of a workflow is read-only and cannot approve pull requests.
+- `.github/dependabot.yml` proposes weekly updates to the pinned actions and to the development dependencies (minor and patch versions).
+- Development dependencies in the lock file are updated past two advisories (`vite`, `semver`). Neither was in the published package, which has no dependencies.
+
 ## 0.2.0 (2026-12-25)
 
 A minor version: the output rules and the layout of the published files change. Every import path of 0.1.7 still resolves.

@@ -22,7 +22,7 @@ What a wrong type can do is let a mistake through the compiler, or reject correc
 - **From a tag, on GitHub Actions.** [release.yml](../.github/workflows/release.yml) runs when a `v*` tag is pushed: it checks the tag against `package.json`, downloads HL7's definitions, runs lint, type-check and the tests, generates the types and publishes.
 - **No npm token exists.** Publishing uses npm [trusted publishing](https://docs.npmjs.com/trusted-publishers): npm accepts a release only from that workflow in this repository. There is no long-lived credential to steal.
 - **Signed provenance.** Each release carries an npm provenance attestation ([SLSA](https://slsa.dev/provenance/v1)) that names the commit and the workflow run that built it.
-- **Pinned tooling.** The workflows pin every action to a commit, and install development dependencies from the lock file without running their scripts.
+- **Pinned tooling.** The workflows pin every action to a commit, and install development dependencies from the lock file without running their scripts. Dependabot proposes updates to both.
 - **Bounded downloads.** The tooling limits the size of what it downloads and unzips from hl7.org.
 
 ## Checking a release yourself
@@ -72,5 +72,5 @@ The project has one maintainer and few users (see [the adoption figures](compari
 ## What this does not cover
 
 - No audit by a third party has been done.
-- Whether publishing waits for a second person's approval depends on the `release` environment's settings on GitHub, which are not visible in the repository.
+- Publishing waits for an approval in the `release` environment, which accepts only `v*` tags, and a release tag cannot be moved or deleted. With one maintainer the approver is the person who pushed the tag: it stops a stolen push credential from publishing by itself, and it is not a second person's review. These are settings on GitHub, not files in the repository.
 - The types are not a validator. Data that arrives at run time has to be validated by something else.
