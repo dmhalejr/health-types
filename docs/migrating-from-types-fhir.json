@@ -824,12 +824,10 @@
         "VisionPrescriptionLensSpecification": "VisionPrescription_LensSpecification",
         "VisionPrescriptionLensSpecificationPrism": "VisionPrescription_Prism"
       },
-      "same": 186,
+      "same": 188,
       "onlyThere": {
         "BackboneElement": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties.",
-        "DomainResource": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties. For \"any resource\" use ResourceList, the union of every resource.",
         "MoneyQuantity": "A profile of Quantity (a currency as the unit). Use Quantity.",
-        "Resource": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties. For \"any resource\" use ResourceList, the union of every resource.",
         "SimpleQuantity": "A profile of Quantity (no comparator). Use Quantity."
       },
       "onlyHere": []
@@ -1334,13 +1332,11 @@
         "VisionPrescriptionLensSpecification": "VisionPrescription_LensSpecification",
         "VisionPrescriptionLensSpecificationPrism": "VisionPrescription_Prism"
       },
-      "same": 182,
+      "same": 184,
       "onlyThere": {
         "BackboneElement": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties.",
         "DataType": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties.",
-        "DomainResource": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties. For \"any resource\" use ResourceList, the union of every resource.",
         "MoneyQuantity": "A profile of Quantity (a currency as the unit). Use Quantity.",
-        "Resource": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties. For \"any resource\" use ResourceList, the union of every resource.",
         "SimpleQuantity": "A profile of Quantity (no comparator). Use Quantity."
       },
       "onlyHere": []
@@ -1979,14 +1975,12 @@
         "VisionPrescriptionLensSpecification": "VisionPrescription_LensSpecification",
         "VisionPrescriptionLensSpecificationPrism": "VisionPrescription_Prism"
       },
-      "same": 205,
+      "same": 207,
       "onlyThere": {
         "BackboneElement": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties.",
         "CanonicalResource": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties.",
-        "DomainResource": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties. For \"any resource\" use ResourceList, the union of every resource.",
         "MetadataResource": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties.",
         "MoneyQuantity": "A profile of Quantity (a currency as the unit). Use Quantity.",
-        "Resource": "A base type no JSON carries. From R4 on this package has no such type: each resource and nested type declares its own properties. For \"any resource\" use ResourceList, the union of every resource.",
         "SimpleQuantity": "A profile of Quantity (no comparator). Use Quantity."
       },
       "onlyHere": []

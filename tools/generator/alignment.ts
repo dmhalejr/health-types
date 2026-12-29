@@ -144,11 +144,15 @@ export const deriveAlignment = (
   };
 };
 
-/** A single constant `resourceType` is JSON's discriminator, not a spec element. */
+/**
+ * `resourceType` is JSON's discriminator, not a spec element: a single
+ * constant on a resource, and the required string of a base such as
+ * `Resource`. An optional field of that name is an ordinary element.
+ */
 const isDiscriminator = (property: PropertyModel): boolean =>
   property.name === 'resourceType' &&
-  property.type.kind === 'literal' &&
-  property.type.values.length === 1;
+  ((property.type.kind === 'literal' && property.type.values.length === 1) ||
+    (property.type.kind === 'primitive' && property.required));
 
 export interface AlignedProperties {
   properties: PropertyModel[];

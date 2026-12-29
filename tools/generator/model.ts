@@ -53,6 +53,12 @@ const isPrimitiveExtension = (propertyName: string): boolean =>
 const isExtensible = (definition: string, propertyName: string): boolean =>
   propertyName !== 'id' && `${definition}.${propertyName}` !== 'Narrative.div';
 
+/** The required `resourceType` of a base such as `Resource`: JSON's discriminator, not an element. */
+const isOpenDiscriminator = (property: PropertyModel): boolean =>
+  property.name === 'resourceType' &&
+  property.required &&
+  property.type.kind === 'primitive';
+
 const isPrimitiveType = (type: TypeModel): boolean =>
   type.kind === 'primitive' ||
   (type.kind === 'array' && isPrimitiveType(type.item));
@@ -79,7 +85,8 @@ const withMissingPrimitiveExtensions = (
       isPrimitiveExtension(property.name) ||
       names.has(`_${property.name}`) ||
       !isPrimitiveType(property.type) ||
-      !isExtensible(definition, property.name)
+      !isExtensible(definition, property.name) ||
+      isOpenDiscriminator(property)
     ) {
       return [property];
     }

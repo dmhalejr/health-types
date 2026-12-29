@@ -9,6 +9,7 @@ import {
 import { dirname, join } from 'path';
 import { loadAliases, usableAliases } from './aliases';
 import { deriveAlignment } from './alignment';
+import { withBaseResources } from './bases';
 import { deriveCodeBindings, toBindingMap } from './bindings';
 import { deriveRequired } from './cardinality';
 import {
@@ -353,8 +354,10 @@ export const prepare = ({
     );
   }
 
-  const definitions = loadDefinitions(dataDir, version as FhirVersion);
+  const schema = loadDefinitions(dataDir, version as FhirVersion);
   const spec = loadSpec(dataDir, version);
+  // From R4 on the schema leaves out the abstract `Resource` and `DomainResource`.
+  const definitions = withBaseResources(schema, spec.structureDefinitions);
   const models = new Map<string, PropertyModel[]>();
   const propertiesOf = (name: string): PropertyModel[] => {
     if (!models.has(name)) {

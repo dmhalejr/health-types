@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { generate } from '../tools/generator';
-import { loadDefinitions, schemaPath } from '../tools/generator/load';
+import { generate, prepare } from '../tools/generator';
+import { schemaPath } from '../tools/generator/load';
 import { objectDefinitionNames } from '../tools/generator/model';
 import { makeTempDir, removeTempDir } from './helpers/tempDir';
 import { typecheckDir } from './helpers/typecheck';
@@ -42,7 +42,10 @@ describe.skipIf(!existsSync(schemaPath(dataDir, 'R4')))(
     afterAll(() => removeTempDir(out));
 
     it('writes one file per object or union definition', () => {
-      const expected = objectDefinitionNames(loadDefinitions(dataDir, 'R4'));
+      // The schema's definitions and the two base resources it leaves out.
+      const expected = objectDefinitionNames(
+        prepare({ version: 'R4', dataDir }).definitions,
+      );
 
       expect(names.length).toBeGreaterThan(600);
       expect(names).toHaveLength(expected.length);

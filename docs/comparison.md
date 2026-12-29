@@ -126,8 +126,7 @@ What the more downloaded packages have that this one does not, from a review on 
 
 - **Other packages depend on them.** npm lists 93 packages that depend on `@types/fhir` and 22 on `@medplum/fhirtypes`; `fhirclient` (83,936 a week) installs `@types/fhir` for everyone who installs it. Nothing depends on this package. Most downloads of a types package come this way, and no change to the types alone moves that.
 - **It is hard to find.** On npm's search, `health-types` is not in the first 250 results for "fhir types" or "fhir typescript", and is 87th for "fhir r4 types". The name has no "fhir" in it, by decision (D5, HL7's trademark policy).
-- **It is not a drop-in replacement.** 474 of 660 R4 type names differ from `@types/fhir`, there are no ambient `fhir4.` namespaces, and values from a library typed against `@types/fhir` need a cast (above). The `compat` entry point (below) removes the first and replaces the second with one import per file.
-- **A base `Resource` type.** `@types/fhir` has `Resource` and `DomainResource` in every release, for code that handles any resource by its common fields. Here that is the union `ResourceList`, which is slower to check and reads differently.
+- **It is not a drop-in replacement.** 474 of 662 R4 type names differ from `@types/fhir`, there are no ambient `fhir4.` namespaces, and values from a library typed against `@types/fhir` need a cast (above). The `compat` entry point (below) removes the first and replaces the second with one import per file.
 - **A union per choice element.** `@medplum/fhirtypes` exports types such as `ObservationValue`.
 - **DSTU2.** `@types/fhir` and `@smile-cdr/fhirts` cover it.
 - **Run-time validation.** Two of the packages above ship validators with their types. This package is types only, by decision (D9).
@@ -135,11 +134,13 @@ What the more downloaded packages have that this one does not, from a review on 
 
 Closed by the same review, in 0.2.0: one import for several types (`health-types/R4`), `ResourceType` and `ExtractResource<K>`, three fields that were stricter than the specification, `health-types/R4/compat`, which has every type under the name `@types/fhir` gives it, typed references, and compile cost, which was the highest of the three measured and is now within a few milliseconds of `@types/fhir` (D25 to D29 in [decisions.md](decisions.md)).
 
+Closed since: base `Resource` and `DomainResource` interfaces from R4 on, for code that handles any resource by its common fields or extends a base (D30 in [decisions.md](decisions.md)).
+
 ## Differences from @types/fhir
 
 [`@types/fhir`](https://www.npmjs.com/package/@types/fhir) from DefinitelyTyped is the established FHIR types package, maintained by volunteers and used far more widely than this one. Both are generated from HL7's definitions and agree on most things, including which fields are required. This section describes where they differ, for anyone deciding which fits a project. It reflects `@types/fhir` 0.0.44 as measured on 2026-12-22 and will go out of date as either package changes.
 
-**In short.** `health-types` aims to accept exactly what the FHIR specification accepts, for STU3, R4, R4B and R5. `@types/fhir` also covers DSTU2 and offers base `Resource` and `DomainResource` interfaces in every release. Either is a reasonable choice.
+**In short.** `health-types` aims to accept exactly what the FHIR specification accepts, for STU3, R4, R4B and R5. `@types/fhir` also covers DSTU2. Either is a reasonable choice.
 
 Differences in design:
 
@@ -148,7 +149,7 @@ Differences in design:
 | Releases | STU3, R4, R4B, R5 | DSTU2, STU3, R4, R4B, R5 |
 | `contained` and the entries of a plain `Bundle` | The union of every resource, so `resourceType` narrows and an unknown one is an error | A base `Resource` with `resourceType: string`, which is more permissive; `Bundle<FhirResource>` gives narrowing |
 | `Bundle<Patient>` | Yes | Yes |
-| Base `Resource` and `DomainResource` interfaces | STU3 only; `ResourceList` otherwise | All releases |
+| Base `Resource` and `DomainResource` interfaces | All releases; `contained` and Bundle entries are still the union `ResourceList` | All releases |
 | Optional properties | `name?: T` | `name?: T \| undefined`, which also allows an explicit `undefined` under `exactOptionalPropertyTypes` |
 | STU3 coded fields with a required binding | Unions of their codes | `string` |
 | Layout | Two files per release (datatypes, resources), reached through a path per type (`health-types/R4/Patient`) or the release's entry point (`health-types/R4`); a project loads the release it imports, and only its datatypes if that is all it imports | One file per release; all are loaded where `@types` packages are included automatically |
