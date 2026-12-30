@@ -25,6 +25,7 @@ export interface SpecElement {
 
 export interface SpecDefinition {
   name: string;
+  description?: string;
   kind: string;
   abstract: boolean;
   elements: SpecElement[];
@@ -48,6 +49,7 @@ interface RawElement {
 interface RawStructureDefinition {
   resourceType: string;
   name: string;
+  description?: string;
   kind: string;
   abstract?: boolean;
   snapshot?: { element: RawElement[] };
@@ -97,6 +99,7 @@ export const readStructureDefinitions = (bundle: {
     )
     .map((resource) => ({
       name: resource.name,
+      description: resource.description,
       kind: resource.kind,
       abstract: resource.abstract === true,
       elements: (resource.snapshot as { element: RawElement[] }).element.map(

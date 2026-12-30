@@ -30,9 +30,9 @@ There are no ambient namespaces: every type is imported.
 | Release | Same name | Different name | No counterpart |
 |---|---|---|---|
 | STU3 | 154 | 336 | `SimpleQuantity` |
-| R4 | 186 | 474 | `BackboneElement`, `DomainResource`, `MoneyQuantity`, `Resource`, `SimpleQuantity` |
-| R4B | 182 | 497 | `BackboneElement`, `DataType`, `DomainResource`, `MoneyQuantity`, `Resource`, `SimpleQuantity` |
-| R5 | 205 | 631 | `BackboneElement`, `CanonicalResource`, `DomainResource`, `MetadataResource`, `MoneyQuantity`, `Resource`, `SimpleQuantity` |
+| R4 | 188 | 474 | `BackboneElement`, `MoneyQuantity`, `SimpleQuantity` |
+| R4B | 184 | 497 | `BackboneElement`, `DataType`, `MoneyQuantity`, `SimpleQuantity` |
+| R5 | 207 | 631 | `BackboneElement`, `CanonicalResource`, `MetadataResource`, `MoneyQuantity`, `SimpleQuantity` |
 
 - **Resources and datatypes keep their names**: `Patient`, `Observation`, `HumanName`, `CodeableConcept`.
 - **`FhirResource` is `ResourceList`**, the union of every resource of the release.
@@ -50,9 +50,10 @@ There are no ambient namespaces: every type is imported.
 
 ## Fewer base types from R4 on
 
-`Resource`, `DomainResource` and `BackboneElement` exist in this package for STU3 only. From R4 on, each resource and nested type declares its own `id`, `meta`, `extension` and so on. `Element` exists in every release.
+`Resource`, `DomainResource` and `Element` exist in every release; `BackboneElement` in STU3 only. From R4 on, each resource and nested type declares its own `id`, `meta`, `extension` and so on, and no type extends another.
 
-- For "any resource", use `ResourceList`. It is a union with a literal `resourceType` on every member, so `switch (resource.resourceType)` narrows it.
+- `Resource` and `DomainResource` have the common fields and a `resourceType` that is any string, as in `@types/fhir` (in STU3 they have no `resourceType`). Every resource is assignable to them, and an interface can extend them.
+- To tell resources apart, use `ResourceList`. It is a union with a literal `resourceType` on every member, so `switch (resource.resourceType)` narrows it. `contained` and Bundle entries are typed with it, not with `Resource`.
 - `SimpleQuantity` and `MoneyQuantity` are profiles of `Quantity`: use `Quantity`.
 - The JSON file lists every type without a counterpart under `onlyThere`, with a note.
 
@@ -76,7 +77,7 @@ import type { ClaimItemDetailSubDetail, Patient } from 'health-types/R4/compat';
 import type * as fhir4 from 'health-types/R4/compat';
 ```
 
-Checked against `@types/fhir` 0.0.44: of the names it exports, all 491 of STU3 resolve, and all of R4 (665), R4B (685) and R5 (843) except its base types, which no JSON carries: `Resource`, `DomainResource`, `BackboneElement`, and `DataType`, `CanonicalResource` and `MetadataResource` where it has them. Use `FhirResource` (or `ResourceList`) for "any resource". The same names do not make the types the same: the differences under "What changes" below still apply.
+Checked against `@types/fhir` 0.0.44: of the names it exports, all 491 of STU3 resolve, and all of R4 (665), R4B (685) and R5 (843) except base types that no JSON carries: `BackboneElement`, and `DataType`, `CanonicalResource` and `MetadataResource` where it has them. Use `FhirResource` (or `ResourceList`) for "any resource" that you narrow, and `Resource` for its common fields. The same names do not make the types the same: the differences under "What changes" below still apply.
 
 ## What you lose
 

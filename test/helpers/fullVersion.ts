@@ -1,12 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { generate } from '../../tools/generator';
-import {
-  FhirVersion,
-  loadDefinitions,
-  schemaPath,
-} from '../../tools/generator/load';
+import { generate, prepare } from '../../tools/generator';
+import { FhirVersion, schemaPath } from '../../tools/generator/load';
 import { objectDefinitionNames } from '../../tools/generator/model';
 import { printed } from './printed';
 import { makeTempDir, removeTempDir } from './tempDir';
@@ -40,8 +36,9 @@ export const describeFullVersion = (
       afterAll(() => removeTempDir(out));
 
       it('writes one file per object or union definition', () => {
+        // The schema's definitions and the two base resources it leaves out.
         const expected = objectDefinitionNames(
-          loadDefinitions(dataDir, version),
+          prepare({ version, dataDir }).definitions,
         );
 
         expect(names).toHaveLength(expected.length);

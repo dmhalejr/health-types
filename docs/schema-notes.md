@@ -276,8 +276,21 @@ Consumers import `health-types/<VERSION>/<Name>` with `import type`. Checked aga
 ## Design consequences
 1. **One internal model.** The schema, whatever its dialect, is read into `{ name, description, properties }` (see [architecture.md](architecture.md)). R4, R4B and R5 map directly; STU3 additionally flattens `allOf` inheritance (`inherit.ts`). No per-resource loader is needed.
 2. **Choice types need no parsing.** The schemas already expand `value[x]` into one property per type; only STU3 needs its `allOf` flattened, and `ResourceList` is the one `oneOf`.
-3. **Base types.** R4 and later have no `Resource` or `DomainResource` definition, but every resource repeats `id`, `meta`, `implicitRules`, `language` and the rest as its own properties, so nothing more is needed. STU3 inherits them and is flattened.
+3. **Base types.** R4 and later have no `Resource` or `DomainResource` definition, but every resource repeats `id`, `meta`, `implicitRules`, `language` and the rest as its own properties, so no resource needs one. STU3 inherits them and is flattened. (From D30 the two are generated for R4 and later as types of their own, from the structure definitions; see the end of these notes.)
 4. **The downloads differ per release.** The schema archive sits at a different path inside each zip, so the retriever finds `fhir.schema.json.zip` by name.
 5. **Inline enums are incomplete and uneven**, so coded fields are derived from the value sets instead ([D12](decisions.md)).
 
 The reasons behind each rule the generator follows are in [decisions.md](decisions.md).
+
+## Measured: base resource types from R4 on (D30, 2026-12-28)
+
+`profiles-resources.json` has a structure definition for the abstract `Resource` (elements `id`, `meta`, `implicitRules`, `language`) and `DomainResource` (those and `text`, `contained`, `extension`, `modifierExtension`) in R4, R4B and R5, identical in the three. The schema has neither. The generator adds both as definitions, taking each property from the first resource that has all of them (`Account` for `DomainResource`, `Binary` for `Resource`), and a required `resourceType: string`.
+
+| | STU3 | R4 | R4B | R5 |
+|---|---|---|---|---|
+| Types, before | 490 | 660 | 679 | 836 |
+| Types, now | 490 | 662 | 681 | 838 |
+
+Every other generated file is byte for byte what it was (compared over all four releases; `index` and `compat` gain the two names). In the package, `Resource` refers to no resource and is declared in `datatypes.d.ts` (55 of R4's 662 types); `DomainResource` refers to `ResourceList` and is in `index.d.ts`. The earlier tables in these notes keep the counts measured at the time.
+
+R5 also defines the abstract `CanonicalResource` and `MetadataResource`, and R4 a logical model called `MetadataResource`; they are not generated.

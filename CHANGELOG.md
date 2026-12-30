@@ -4,7 +4,12 @@ Versions follow [semantic versioning](https://semver.org/); until 1.0 a release 
 
 ## Unreleased
 
-Security and tooling; the published types are unchanged.
+Changes to the types:
+
+- R4, R4B and R5 have the base types `Resource` and `DomainResource`, as STU3 has: `import type { Resource, DomainResource } from 'health-types/R4'`. `Resource` has the fields every resource has (`resourceType`, `id`, `meta`, `implicitRules`, `language`) and `DomainResource` adds `text`, `contained`, `extension` and `modifierExtension`. Every resource is assignable to `Resource`, and an interface can extend either. Their `resourceType` is any string, so they do not narrow: `ResourceList` is still the union to switch on, and `contained` and Bundle entries are still typed with it. HL7's schema leaves the two out from R4 on; they are written from the structure definitions (D30 in `docs/decisions.md`). No existing type changes; R4 has 662 types, R4B 681 and R5 838.
+- `health-types/<VERSION>/compat` resolves `Resource` and `DomainResource` too, so from R4 on the names of `@types/fhir` without a counterpart are `BackboneElement` and, where it has them, `DataType`, `CanonicalResource` and `MetadataResource`.
+
+Security and tooling:
 
 - Private vulnerability reporting is enabled on the repository, so the "Report a vulnerability" button `SECURITY.md` points to exists.
 - Publishing waits for the maintainer's approval: the `release` environment has a required reviewer and accepts only `v*` tags. Rulesets stop a `v*` tag from being moved or deleted, and stop force-pushes to and deletion of `master`.

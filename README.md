@@ -35,9 +35,9 @@ The import path is `health-types/<VERSION>/<TypeName>`:
 | Folder | FHIR release | Types |
 |---|---|---|
 | `health-types/STU3/…` | 3.0.2 | 490 |
-| `health-types/R4/…` | 4.0.1 | 660 |
-| `health-types/R4B/…` | 4.3.0 | 679 |
-| `health-types/R5/…` | 5.0.0 | 836 |
+| `health-types/R4/…` | 4.0.1 | 662 |
+| `health-types/R4B/…` | 4.3.0 | 681 |
+| `health-types/R5/…` | 5.0.0 | 838 |
 
 Or import several types at once from the release itself, `health-types/<VERSION>`. That entry point also has two helpers: `ResourceType`, the name of every resource, and `ExtractResource<K>`, the resource with a given name. For a resource, both ways of importing cost the compiler the same: every resource path of a release resolves to the same file. A datatype's own path (`health-types/R4/HumanName`) loads only the datatypes, about a tenth of the release.
 
@@ -65,7 +65,7 @@ export const patients = (bundle: Bundle): Patient[] => ofType(bundle, 'Patient')
 export const wrong: ResourceType = 'NotAThing';
 ```
 
-**Coming from `@types/fhir`?** `health-types/<VERSION>/compat` has everything the entry point has and, beside it, each type under the name `@types/fhir` gives it, so existing code keeps its names. Imported as a namespace it stands in for `fhir4`. The base types `Resource`, `DomainResource` and `BackboneElement` have no counterpart from R4 on; [the migration guide](https://github.com/dmhalejr/health-types/blob/master/docs/migrating-from-types-fhir.md) has the rest.
+**Coming from `@types/fhir`?** `health-types/<VERSION>/compat` has everything the entry point has and, beside it, each type under the name `@types/fhir` gives it, so existing code keeps its names. Imported as a namespace it stands in for `fhir4`. `BackboneElement` has no counterpart from R4 on; [the migration guide](https://github.com/dmhalejr/health-types/blob/master/docs/migrating-from-types-fhir.md) has the rest.
 
 ```ts
 import type * as fhir4 from 'health-types/R4/compat';
@@ -97,6 +97,22 @@ export const upgraded: PatientR5 = { resourceType: 'Patient', gender: 'male' };
 ```
 
 **Naming.** Resources and datatypes keep their FHIR names (`Patient`, `HumanName`, `CodeableConcept`). A backbone element is named after its parent, as in HL7's schema: `Patient_Contact`, `Bundle_Entry`. Where two backbone elements of one resource would collide, HL7 adds a number (`ClaimResponse_Detail1`). `ResourceList` is the union of every resource; it types `contained`, `Bundle.entry.resource` and `Parameters.parameter.resource`. `Bundle<T>` and `Bundle_Entry<T>` narrow the entries to the resources you name (`Bundle<Patient>`, `Bundle<Patient | Observation>`); plain `Bundle` allows any resource. In STU3, HL7's schema also lists the abstract `Resource` and `DomainResource` there and leaves `resourceType` off `Parameters`; the types correct both, so the union narrows in every release.
+
+**Base types.** `Resource` has the fields every resource has (`id`, `meta`, `implicitRules`, `language`) and `DomainResource` adds `text`, `contained`, `extension` and `modifierExtension`. Every resource is assignable to `Resource`, and every one but `Binary`, `Bundle` and `Parameters` is a `DomainResource` in the specification. Use them for code that reads the common fields of any resource, or as the base of an interface of your own; their `resourceType` is any string, so they do not narrow. To tell resources apart, use `ResourceList`. From R4 on HL7's schema leaves the two out, and they are written from the structure definitions; in STU3 they come from the schema and have no `resourceType`.
+
+```ts
+import type { DomainResource, Patient, Resource } from 'health-types/R4';
+
+export const label = (resource: Resource): string =>
+  `${resource.resourceType}/${resource.id ?? ''}`;
+
+export const hasNarrative = (resource: DomainResource): boolean =>
+  resource.text !== undefined;
+
+export const patient: Patient = { resourceType: 'Patient', id: 'example' };
+
+export const text: string = label(patient);
+```
 
 ```ts
 import type { Bundle } from 'health-types/R4/Bundle';
@@ -257,7 +273,7 @@ How the three differ on R4, the release all of them cover:
 | Fields outside the specification | None | None | Medplum's own (`meta.project`, …) |
 | Compile cost over no FHIR types, one file | 55 ms | 46 ms | 97 ms |
 
-On strictness the three are close: on R4 they reject the same deliberately invalid resources, except that `@types/fhir` accepts a contained resource with an unknown `resourceType`, and none of them catches two `value[x]` at once. Each also has things the table leaves out, such as the base `Resource` interface and `fhir4.` namespaces of `@types/fhir`.
+On strictness the three are close: on R4 they reject the same deliberately invalid resources, except that `@types/fhir` accepts a contained resource with an unknown `resourceType`, and none of them catches two `value[x]` at once. Each also has things the table leaves out, such as the `fhir4.` namespaces of `@types/fhir`.
 
 These come from our own measurement of all three on HL7's official examples, on clinical data and on deliberately invalid resources. It can be reproduced with `npm run compare`, and a [public workflow](https://github.com/dmhalejr/health-types/actions/workflows/compare.yml) repeats it. [docs/comparison.md](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.md) has the tables, the method and what was not measured; [docs/comparison.json](https://github.com/dmhalejr/health-types/blob/master/docs/comparison.json) has the numbers; [docs/migrating-from-types-fhir.md](https://github.com/dmhalejr/health-types/blob/master/docs/migrating-from-types-fhir.md) describes moving from `@types/fhir`.
 

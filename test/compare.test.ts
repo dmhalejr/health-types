@@ -502,7 +502,7 @@ describe('names from @types/fhir', () => {
           'ClaimItemDetail',
           'ClaimGone',
           'FhirResource',
-          'Resource',
+          'BackboneElement',
         ],
         ['Claim', 'Claim_Item', 'Claim_Detail', 'ResourceList', 'Extra'],
         ['Claim.item', 'Claim.item.detail', 'Claim.gone'],
@@ -517,7 +517,7 @@ describe('names from @types/fhir', () => {
       same: 1,
       onlyThere: {
         ClaimGone: '',
-        Resource: expect.stringContaining('ResourceList'),
+        BackboneElement: expect.stringContaining('base type'),
       },
       onlyHere: ['Extra'],
     });

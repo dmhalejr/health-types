@@ -41,8 +41,6 @@ const NO_BASE =
 
 /** Why a type of `@types/fhir` has no counterpart here. */
 const NOTES: Record<string, string> = {
-  Resource: `${NO_BASE} For "any resource" use ResourceList, the union of every resource.`,
-  DomainResource: `${NO_BASE} For "any resource" use ResourceList, the union of every resource.`,
   BackboneElement: NO_BASE,
   DataType: NO_BASE,
   CanonicalResource: NO_BASE,

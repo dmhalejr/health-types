@@ -16,6 +16,7 @@ The schema alone is looser than the specification in several ways (see [schema-n
 download           tools/retriever          zip -> data/<release>/{fhir.schema.json/, profiles-*.json, valuesets.json}
    |
 load               generator/load.ts        schema definitions, per release
+   |   bases.ts     adds `Resource` and `DomainResource` where the schema leaves them out (R4 on)
    |
 model              generator/model.ts       one DefinitionModel per definition (see below)
    |   inherit.ts   flattens STU3's allOf inheritance
